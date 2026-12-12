@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
+import { rename as renameReal } from "node:fs/promises";
 import { mock, test } from "node:test";
 import { batcher, syncPaths } from "../tools/dev-sync.mjs";
 import { install, preserved } from "../tools/install.mjs";
@@ -75,6 +76,48 @@ test("install：上次中斷留下的暫存資料夾不影響結果", async () =
     await install({ source, target });
     assert.deepEqual(snapshot(target), sourceFiles);
     assert.deepEqual(readdirSync(dirname(target)), ["herdr-board"]);
+  });
+});
+
+test("install：上次在換名中途失敗（目標不見、只剩 .old）：從 .old 救回 app 寫的檔案", async () => {
+  await inTemp(async ({ source, target }) => {
+    writeTree(source, sourceFiles);
+    writeTree(`${target}.old`, { "main.js": "previous", "jsconfig.json": "app jsconfig", "gpui-kit.d.ts": "app types" });
+    await install({ source, target });
+    assert.deepEqual(snapshot(target), { ...sourceFiles, "jsconfig.json": "app jsconfig", "gpui-kit.d.ts": "app types" });
+    assert.deepEqual(readdirSync(dirname(target)), ["herdr-board"]);
+  });
+});
+
+test("install：新版換不進去（EPERM）時把舊版搬回原位，再報錯", async () => {
+  await inTemp(async ({ source, target }) => {
+    writeTree(source, sourceFiles);
+    writeTree(target, { "main.js": "previous", "jsconfig.json": "app jsconfig" });
+    /** @param {string} from @param {string} to */
+    const rename = async (from, to) => {
+      if (from.endsWith(".installing")) throw Object.assign(new Error("EPERM: operation not permitted"), { code: "EPERM" });
+      await renameReal(from, to);
+    };
+    await assert.rejects(install({ source, target, rename, retryDelayMs: 1 }), /EPERM/);
+    assert.deepEqual(snapshot(target), { "main.js": "previous", "jsconfig.json": "app jsconfig" });
+  });
+});
+
+test("install：rename 偶發 EBUSY 時重試", async () => {
+  await inTemp(async ({ source, target }) => {
+    writeTree(source, sourceFiles);
+    writeTree(target, { "main.js": "previous" });
+    let failures = 2;
+    /** @param {string} from @param {string} to */
+    const rename = async (from, to) => {
+      if (failures > 0) {
+        failures--;
+        throw Object.assign(new Error("EBUSY: resource busy"), { code: "EBUSY" });
+      }
+      await renameReal(from, to);
+    };
+    await install({ source, target, rename, retryDelayMs: 1 });
+    assert.deepEqual(snapshot(target), sourceFiles);
   });
 });
 

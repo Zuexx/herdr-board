@@ -12,10 +12,27 @@ const exists = async (path) =>
     () => false,
   );
 
-/** @param {{ source: string, target: string }} options */
-export const install = async ({ source, target }) => {
+const retryable = new Set(["EPERM", "EBUSY", "EACCES"]);
+
+/** @param {(from: string, to: string) => Promise<void>} move @param {number} delayMs */
+const retrying = (move, delayMs) => async (/** @type {string} */ from, /** @type {string} */ to) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await move(from, to);
+    } catch (error) {
+      const code = /** @type {NodeJS.ErrnoException} */ (error).code ?? "";
+      if (!retryable.has(code) || attempt >= 5) throw error;
+      await new Promise((done) => setTimeout(done, delayMs * attempt));
+    }
+  }
+};
+
+/** @param {{ source: string, target: string, rename?: (from: string, to: string) => Promise<void>, retryDelayMs?: number }} options */
+export const install = async ({ source, target, rename: move = rename, retryDelayMs = 100 }) => {
+  const swap = retrying(move, retryDelayMs);
   const staging = `${target}.installing`;
   const old = `${target}.old`;
+  if (!(await exists(target)) && (await exists(old))) await swap(old, target);
   await rm(staging, { recursive: true, force: true });
   await rm(old, { recursive: true, force: true });
   await cp(source, staging, { recursive: true });
@@ -24,9 +41,14 @@ export const install = async ({ source, target }) => {
     for (const name of preserved) {
       if ((await exists(join(target, name))) && !(await exists(join(staging, name)))) await cp(join(target, name), join(staging, name));
     }
-    await rename(target, old);
+    await swap(target, old);
   }
-  await rename(staging, target);
+  try {
+    await swap(staging, target);
+  } catch (error) {
+    if (replacing) await swap(old, target);
+    throw error;
+  }
   if (replacing) await rm(old, { recursive: true, force: true });
 };
 
