@@ -13,6 +13,16 @@ import { unknownAgent } from "./node/programs.mjs";
 
 const maxAttempts = 5;
 
+/** @param {Deps} deps @param {Board} board */
+const backupQuietly = async (deps, board) => {
+  try {
+    await deps.store.backup(board);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await deps.store.event({ kind: "backup_failed", message, at: deps.now() }).catch(() => {});
+  }
+};
+
 /**
  * @template T
  * @param {Deps} deps
@@ -36,7 +46,7 @@ export const mutate = async (deps, change, options = {}) => {
       }
       throw error;
     }
-    if (name === deps.names.board) await deps.store.backup(next);
+    if (name === deps.names.board) await backupQuietly(deps, next);
     return result;
   }
   throw new BoardError("conflict_retries", `看板連續 ${maxAttempts} 次在讀寫之間被別人改了，等一下再跑一次。`);

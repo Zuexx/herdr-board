@@ -151,3 +151,26 @@ test("新分支名查不到 PR（gh 不能用）：保守加上卡片 id", async
   const { card: claimed } = await claim(deps, "c7f");
   assert.equal(claimed.branch, "feat/lint-c7f");
 });
+
+test("mutate：doc 已寫入、備份失敗時照樣回成功，記一筆 backup_failed", async () => {
+  const doc = fakeDoc();
+  const events = /** @type {Record<string, unknown>[]} */ ([]);
+  const { deps } = fakeDeps({
+    doc: doc.api,
+    store: {
+      event: async (record) => {
+        events.push(record);
+      },
+      backup: async () => {
+        throw new Error("EPERM: rename");
+      },
+    },
+  });
+  const result = await mutate(deps, (current) => ({ board: { ...current, cards: [card({})] }, result: "ok" }));
+  assert.equal(result, "ok");
+  assert.equal(/** @type {Board} */ (doc.value("herdr-board")).cards.length, 1);
+  assert.deepEqual(
+    events.map((event) => [event.kind, event.message]),
+    [["backup_failed", "EPERM: rename"]],
+  );
+});
