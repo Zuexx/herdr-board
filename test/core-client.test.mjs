@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
 import { connectCore, CoreError } from "../mod/node/core-client.mjs";
@@ -40,4 +41,17 @@ test("回了不是 JSON 的東西時失敗", async () => {
 test("沒有 hc 時回 hc_unavailable", async () => {
   const client = connectCore({ command: "herdr-board-no-such-hc" });
   await assert.rejects(client.call("a", {}), (error) => error instanceof CoreError && error.kind === "hc_unavailable");
+});
+
+test("hc 一直不回：請求逾時失敗，不會卡住", { timeout: 5000 }, async () => {
+  const client = connectCore({ command: process.execPath, args: [fake, "silent"], timeoutMs: 100 });
+  await assert.rejects(client.call("doc.get", {}), (error) => error instanceof CoreError && error.kind === "timeout");
+  client.close();
+});
+
+test("close 後 hc 不結束（收到 EOF 還在跑）：時間到就 kill，CLI 行程能結束", () => {
+  const child = join(import.meta.dirname, "fixtures", "close-child.mjs");
+  const result = spawnSync(process.execPath, [child], { timeout: 10_000, encoding: "utf8" });
+  assert.equal(result.error, undefined, "CLI 行程沒有在 10 秒內結束");
+  assert.equal(result.status, 0, result.stderr);
 });

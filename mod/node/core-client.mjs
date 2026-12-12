@@ -15,8 +15,8 @@ export class CoreError extends Error {
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** @param {{ command?: string, args?: string[] }} [options] @returns {CoreClient} */
-export const connectCore = ({ command = "hc", args = ["connect"] } = {}) => {
+/** @param {{ command?: string, args?: string[], timeoutMs?: number, closeGraceMs?: number }} [options] @returns {CoreClient} */
+export const connectCore = ({ command = "hc", args = ["connect"], timeoutMs = 30_000, closeGraceMs = 2_000 } = {}) => {
   /** @type {import("node:child_process").ChildProcessWithoutNullStreams | null} */
   let child = null;
   let nextId = 1;
@@ -89,12 +89,30 @@ export const connectCore = ({ command = "hc", args = ["connect"] } = {}) => {
       const id = nextId++;
       const running = child;
       return new Promise((resolve, reject) => {
-        pending.set(id, { resolve, reject });
+        const timer = setTimeout(() => {
+          if (!pending.delete(id)) return;
+          reject(new CoreError("timeout", `hc connect 的 ${method} ${timeoutMs}ms 沒有回應。herdr-core 可能卡住了，用 \`hc ls\` 確認它還活著。`));
+        }, timeoutMs);
+        pending.set(id, {
+          resolve: (value) => {
+            clearTimeout(timer);
+            resolve(value);
+          },
+          reject: (error) => {
+            clearTimeout(timer);
+            reject(error);
+          },
+        });
         running.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
       });
     },
     close: () => {
-      child?.stdin.end();
+      const closing = child;
+      if (closing === null) return;
+      closing.stdin.end();
+      const killer = setTimeout(() => closing.kill(), closeGraceMs);
+      killer.unref();
+      closing.once("close", () => clearTimeout(killer));
     },
   };
 };

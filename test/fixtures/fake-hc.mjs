@@ -5,8 +5,11 @@ const lines = createInterface({ input: process.stdin });
 /** @type {{ id: number, method: string, params: unknown }[]} */
 const held = [];
 
+if (mode === "linger") setInterval(() => {}, 1000);
+
 lines.on("line", (line) => {
   const request = JSON.parse(line);
+  if (mode === "silent") return;
   if (mode === "exit") process.exit(3);
   if (mode === "garbage") {
     process.stdout.write("not json\n");
