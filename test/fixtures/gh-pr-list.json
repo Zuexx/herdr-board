@@ -1,0 +1,54 @@
+{
+  "open_ci_failed": [
+    {
+      "createdAt": "2026-12-12T04:57:34Z",
+      "mergedAt": null,
+      "reviewDecision": "",
+      "state": "OPEN",
+      "statusCheckRollup": [
+        {
+          "__typename": "CheckRun",
+          "completedAt": "2026-12-12T05:04:06Z",
+          "conclusion": "FAILURE",
+          "detailsUrl": "https://github.com/Zuexx/herdr-board/actions/runs/48934164773/job/150503342584",
+          "name": "check",
+          "startedAt": "2026-12-12T05:04:04Z",
+          "status": "COMPLETED",
+          "workflowName": "CI"
+        }
+      ],
+      "url": "https://github.com/Zuexx/herdr-board/pull/1"
+    }
+  ],
+  "merged": [
+    {
+      "createdAt": "2026-12-06T01:32:26Z",
+      "mergedAt": "2026-12-06T01:35:31Z",
+      "reviewDecision": "",
+      "state": "MERGED",
+      "statusCheckRollup": [
+        {
+          "__typename": "CheckRun",
+          "completedAt": "2026-12-06T01:32:31Z",
+          "conclusion": "FAILURE",
+          "detailsUrl": "https://github.com/Zuexx/kumiko/actions/runs/47593601040/job/145905388920",
+          "name": "test (windows-latest)",
+          "startedAt": "2026-12-06T01:32:29Z",
+          "status": "COMPLETED",
+          "workflowName": "測試"
+        },
+        {
+          "__typename": "CheckRun",
+          "completedAt": "2026-12-06T01:32:31Z",
+          "conclusion": "FAILURE",
+          "detailsUrl": "https://github.com/Zuexx/kumiko/actions/runs/47593601040/job/145905389124",
+          "name": "test (macos-latest)",
+          "startedAt": "2026-12-06T01:32:29Z",
+          "status": "COMPLETED",
+          "workflowName": "測試"
+        }
+      ],
+      "url": "https://github.com/Zuexx/kumiko/pull/15"
+    }
+  ]
+}

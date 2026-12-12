@@ -66,3 +66,13 @@ export interface Placement {
   column: Column;
   flag: Flag | null;
 }
+
+export interface CardView extends Card, Placement {
+  terminals: CardTerminal[];
+  pr: PullRequest | null | "unknown";
+}
+
+export interface BoardView {
+  cards: CardView[];
+  warnings: string[];
+}

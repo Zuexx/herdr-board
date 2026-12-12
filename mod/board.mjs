@@ -2,20 +2,22 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { add, edit, move, next, rm, start } from "./commands.mjs";
+import { add, edit, move, next, rm, show, start } from "./commands.mjs";
 import { BoardError } from "./core/errors.js";
 import { connectCore } from "./node/core-client.mjs";
 import { herdrApp } from "./node/app.mjs";
 import { coreDoc } from "./node/doc.mjs";
 import { realGit } from "./node/git.mjs";
+import { githubPlatform } from "./node/gh.mjs";
 import { defaultProgramsFile, readPrograms } from "./node/programs.mjs";
 import { fileStore } from "./node/store.mjs";
 
-/** @import { CardKind, CardPatch, CardState, NewCard } from "./core/types.js" */
+/** @import { BoardView, CardKind, CardPatch, CardState, Column, NewCard } from "./core/types.js" */
 /** @import { Deps } from "./node/deps.js" */
 
 /**
- * @typedef {{ command: "add", input: NewCard }
+ * @typedef {{ command: "show", json: boolean }
+ *   | { command: "add", input: NewCard }
  *   | { command: "edit", id: string, patch: CardPatch }
  *   | { command: "move", id: string, state: CardState, before?: string }
  *   | { command: "rm", id: string, force?: boolean }
@@ -24,6 +26,7 @@ import { fileStore } from "./node/store.mjs";
  */
 
 const usage = `用法：
+  node board.mjs show [--json]
   node board.mjs add --repo <r> --title <t> [--task <md>] [--agent <k>] [--kind feat|fix] [--ready]
   node board.mjs edit <id> [--title ...] [--task ...] [--repo ...] [--agent ...] [--kind feat|fix]
   node board.mjs move <id> inbox|ready [--before <id>]
@@ -80,6 +83,11 @@ const patchFrom = (values) => {
 export const parseCommand = (argv) => {
   const [command, ...rest] = argv;
   switch (command) {
+    case "show": {
+      const { values, positionals } = parse(rest, { json: { type: "boolean" } });
+      expectPositionals(positionals, 0, "show");
+      return { command, json: values.json === true };
+    }
     case "add": {
       const { values, positionals } = parse(rest, { ...cardFields, ready: { type: "boolean" } });
       expectPositionals(positionals, 0, "add");
@@ -120,12 +128,45 @@ export const parseCommand = (argv) => {
   }
 };
 
+/** @type {[Column, string][]} */
+const columnTitles = [
+  ["inbox", "Inbox"],
+  ["ready", "Ready"],
+  ["running", "Running"],
+  ["needs_human", "Needs human"],
+  ["review", "Review"],
+  ["done", "Done"],
+];
+
+/** @param {BoardView} view */
+export const formatBoard = (view) => {
+  const lines = columnTitles.flatMap(([column, title]) => {
+    const cards = view.cards.filter((card) => card.column === column).sort((a, b) => a.order - b.order);
+    if (cards.length === 0) return [];
+    return [
+      title,
+      ...cards.map((card) =>
+        [
+          `  ${card.id}`,
+          card.title,
+          ...(card.flag ? [`[${card.flag}]`] : []),
+          ...(card.branch ? [card.branch] : []),
+          ...(card.pr === "unknown" ? ["PR ?"] : card.pr ? [card.pr.url] : []),
+        ].join("  "),
+      ),
+    ];
+  });
+  return `${[...lines, ...view.warnings.map((warning) => `! ${warning}`)].join("\n")}\n`;
+};
+
 /** @param {Record<string, string | undefined>} env */
 export const actorFrom = (env) => (env.HC_TERMINAL_ID ? env.HC_TERMINAL_ID : "user");
 
 /** @param {Command} command @param {Deps} deps */
 export const run = async (command, deps) => {
   switch (command.command) {
+    case "show":
+      return show(deps);
     case "add":
       return add(deps, command.input);
     case "edit":
@@ -141,11 +182,6 @@ export const run = async (command, deps) => {
   }
 };
 
-/** @param {string} what @returns {never} */
-const notYet = (what) => {
-  throw new BoardError("not_implemented", `${what} 還沒接上。`);
-};
-
 /** @param {Record<string, string | undefined>} env @param {string} cwd */
 const realDeps = (env, cwd) => {
   const client = connectCore({ command: env.HC_BIN ?? "hc" });
@@ -155,7 +191,7 @@ const realDeps = (env, cwd) => {
     doc: coreDoc(client),
     app: herdrApp({ client, command: env.HERDR_APP_BIN ?? "herdr-app" }),
     git: realGit(),
-    platform: { findPullRequest: async () => notYet("platform.findPullRequest") },
+    platform: githubPlatform({ command: env.GH_BIN ?? "gh" }),
     programs: readPrograms(env.HERDR_PROGRAMS ?? defaultProgramsFile()),
     store: fileStore({ root, now: Date.now }),
     now: Date.now,
@@ -182,7 +218,8 @@ const main = async (argv) => {
     const command = parseCommand(argv);
     const real = realDeps(process.env, process.cwd());
     close = real.close;
-    process.stdout.write(`${JSON.stringify(await run(command, real.deps))}\n`);
+    const output = await run(command, real.deps);
+    process.stdout.write(command.command === "show" && !command.json ? formatBoard(/** @type {BoardView} */ (output)) : `${JSON.stringify(output)}\n`);
   } catch (error) {
     process.stderr.write(`${JSON.stringify(toErrorJson(error))}\n`);
     process.exitCode = 1;

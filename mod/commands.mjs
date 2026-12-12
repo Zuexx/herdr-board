@@ -1,13 +1,14 @@
 import { join, resolve } from "node:path";
 import { addCard, assertReady, branchFor, editCard, findCard, moveCard, normalizeRepo, removeCard, replaceCard, sameRepo } from "./core/cards.js";
 import { BoardError } from "./core/errors.js";
+import { columnOf } from "./core/columns.js";
 import { claimStatus } from "./core/lease.js";
 import { cardTerminals } from "./core/terminals.js";
 import { parseBoard } from "./core/validate.js";
 import { CoreError } from "./node/core-client.mjs";
 import { unknownAgent } from "./node/programs.mjs";
 
-/** @import { Board, Card, CardPatch, NewCard, PullRequest } from "./core/types.js" */
+/** @import { Board, BoardView, Card, CardPatch, CardView, NewCard, PullRequest } from "./core/types.js" */
 /** @import { Deps } from "./node/deps.js" */
 
 const maxAttempts = 5;
@@ -238,4 +239,32 @@ export const next = async (deps, options) => {
     }
   }
   throw new BoardError("nothing_ready", `${normalizeRepo(repo)} 沒有可以領的 Ready 卡。`, { repo: normalizeRepo(repo) });
+};
+
+/** @param {Deps} deps @returns {Promise<BoardView>} */
+export const show = async (deps) => {
+  const [board, terminals] = await Promise.all([readBoard(deps), deps.app.terminals()]);
+  /** @type {Set<string>} */
+  const warnings = new Set();
+  const now = deps.now();
+  const cards = await Promise.all(
+    board.cards.map(async (card) => {
+      /** @type {CardView["pr"]} */
+      let pr = null;
+      if (card.branch !== null) {
+        try {
+          pr = await deps.platform.findPullRequest({ repo: card.repo, branch: card.branch });
+        } catch (error) {
+          if (!(error instanceof BoardError)) throw error;
+          warnings.add(`${error.code}: ${error.hint}`);
+          pr = "unknown";
+        }
+      }
+      const own = cardTerminals(card.id, terminals);
+      /** @type {CardView} */
+      const view = { ...card, ...columnOf(card, { terminals: own, pr: pr === "unknown" ? null : pr, now }), terminals: own, pr };
+      return view;
+    }),
+  );
+  return { cards, warnings: [...warnings] };
 };

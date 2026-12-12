@@ -28,6 +28,11 @@ test("parseCommand：move 和 rm", () => {
   assert.deepEqual(parseCommand(["rm", "c7f", "--force"]), { command: "rm", id: "c7f", force: true });
 });
 
+test("parseCommand：show", () => {
+  assert.deepEqual(parseCommand(["show"]), { command: "show", json: false });
+  assert.deepEqual(parseCommand(["show", "--json"]), { command: "show", json: true });
+});
+
 test("parseCommand：start 和 next", () => {
   assert.deepEqual(parseCommand(["start", "c7f"]), { command: "start", id: "c7f" });
   assert.deepEqual(parseCommand(["next", "--repo", "."]), { command: "next", repo: "." });
