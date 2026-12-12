@@ -1,0 +1,187 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { add, edit, move, rm } from "./commands.mjs";
+import { BoardError } from "./core/errors.js";
+import { connectCore } from "./node/core-client.mjs";
+import { coreDoc, coreTerminals } from "./node/doc.mjs";
+import { toplevel } from "./node/git.mjs";
+import { defaultProgramsFile, readPrograms } from "./node/programs.mjs";
+import { fileStore } from "./node/store.mjs";
+
+/** @import { CardKind, CardPatch, CardState, NewCard } from "./core/types.js" */
+/** @import { Deps } from "./node/deps.js" */
+
+/**
+ * @typedef {{ command: "add", input: NewCard }
+ *   | { command: "edit", id: string, patch: CardPatch }
+ *   | { command: "move", id: string, state: CardState, before?: string }
+ *   | { command: "rm", id: string, force?: boolean }} Command
+ */
+
+const usage = `用法：
+  node board.mjs add --repo <r> --title <t> [--task <md>] [--agent <k>] [--kind feat|fix] [--ready]
+  node board.mjs edit <id> [--title ...] [--task ...] [--repo ...] [--agent ...] [--kind feat|fix]
+  node board.mjs move <id> inbox|ready [--before <id>]
+  node board.mjs rm <id> [--force]`;
+
+/** @param {string} problem */
+const usageError = (problem) => new BoardError("usage", `${problem}\n${usage}`);
+
+/** @type {import("node:util").ParseArgsOptionsConfig} */
+const cardFields = {
+  title: { type: "string" },
+  repo: { type: "string" },
+  task: { type: "string" },
+  agent: { type: "string" },
+  kind: { type: "string" },
+};
+
+/** @param {string[]} args @param {import("node:util").ParseArgsOptionsConfig} options */
+const parse = (args, options) => {
+  try {
+    return parseArgs({ args, options, allowPositionals: true, strict: true });
+  } catch (error) {
+    throw usageError(/** @type {Error} */ (error).message);
+  }
+};
+
+/** @param {unknown} kind @returns {CardKind | undefined} */
+const kindOf = (kind) => {
+  if (kind === undefined || kind === "feat" || kind === "fix") return kind;
+  throw usageError(`--kind 只能是 feat 或 fix，收到 ${String(kind)}。`);
+};
+
+/** @param {string[]} positionals @param {number} count @param {string} command */
+const expectPositionals = (positionals, count, command) => {
+  if (positionals.length !== count) throw usageError(`${command} 要 ${count} 個位置參數，收到 ${positionals.length} 個。`);
+};
+
+/** @param {Record<string, string | boolean | (string | boolean)[] | undefined>} values @returns {CardPatch} */
+const patchFrom = (values) => {
+  /** @type {CardPatch} */
+  const patch = {};
+  for (const key of /** @type {const} */ (["title", "repo", "task", "agent"])) {
+    const value = values[key];
+    if (typeof value === "string") patch[key] = value;
+  }
+  const kind = kindOf(values.kind);
+  if (kind !== undefined) patch.kind = kind;
+  return patch;
+};
+
+/** @param {string[]} argv @returns {Command} */
+export const parseCommand = (argv) => {
+  const [command, ...rest] = argv;
+  switch (command) {
+    case "add": {
+      const { values, positionals } = parse(rest, { ...cardFields, ready: { type: "boolean" } });
+      expectPositionals(positionals, 0, "add");
+      const { title, repo, ...patch } = patchFrom(values);
+      if (title === undefined || repo === undefined) throw usageError("add 要 --repo 和 --title。");
+      return { command, input: { title, repo, ...patch, ...(values.ready ? { ready: true } : {}) } };
+    }
+    case "edit": {
+      const { values, positionals } = parse(rest, cardFields);
+      expectPositionals(positionals, 1, "edit");
+      return { command, id: /** @type {string} */ (positionals[0]), patch: patchFrom(values) };
+    }
+    case "move": {
+      const { values, positionals } = parse(rest, { before: { type: "string" } });
+      expectPositionals(positionals, 2, "move");
+      const [id, state] = /** @type {[string, string]} */ (positionals);
+      if (state !== "inbox" && state !== "ready") throw usageError(`move 只能搬到 inbox 或 ready，收到 ${state}。其他欄是現算的。`);
+      return { command, id, state, ...(typeof values.before === "string" ? { before: values.before } : {}) };
+    }
+    case "rm": {
+      const { values, positionals } = parse(rest, { force: { type: "boolean" } });
+      expectPositionals(positionals, 1, "rm");
+      return { command, id: /** @type {string} */ (positionals[0]), ...(values.force ? { force: true } : {}) };
+    }
+    default:
+      throw usageError(command === undefined ? "沒有指令。" : `不認識的指令 ${command}。`);
+  }
+};
+
+/** @param {Record<string, string | undefined>} env */
+export const actorFrom = (env) => (env.HC_TERMINAL_ID ? env.HC_TERMINAL_ID : "user");
+
+/** @param {Command} command @param {Deps} deps */
+export const run = async (command, deps) => {
+  switch (command.command) {
+    case "add":
+      return add(deps, command.input);
+    case "edit":
+      return edit(deps, command.id, command.patch);
+    case "move":
+      return move(deps, command.id, command.state, command.before === undefined ? {} : { before: command.before });
+    case "rm":
+      return rm(deps, command.id, { force: command.force ?? false });
+  }
+};
+
+/** @param {string} what @returns {never} */
+const notYet = (what) => {
+  throw new BoardError("not_implemented", `${what} 還沒接上。`);
+};
+
+/** @param {Record<string, string | undefined>} env @param {string} cwd */
+const realDeps = (env, cwd) => {
+  const client = connectCore({ command: env.HC_BIN ?? "hc" });
+  const root = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "herdr-board");
+  /** @type {Deps} */
+  const deps = {
+    doc: coreDoc(client),
+    app: {
+      terminals: coreTerminals(client),
+      spaces: async () => notYet("app.spaces"),
+      newSpace: async () => notYet("app.newSpace"),
+      newTab: async () => notYet("app.newTab"),
+      label: async () => notYet("app.label"),
+      settleTab: async () => notYet("app.settleTab"),
+    },
+    git: {
+      toplevel,
+      worktrees: async () => notYet("git.worktrees"),
+      branchExists: async () => notYet("git.branchExists"),
+      defaultBase: async () => notYet("git.defaultBase"),
+      addWorktree: async () => notYet("git.addWorktree"),
+    },
+    platform: { findPullRequest: async () => notYet("platform.findPullRequest") },
+    programs: readPrograms(env.HERDR_PROGRAMS ?? defaultProgramsFile()),
+    store: fileStore({ root, now: Date.now }),
+    now: Date.now,
+    random: Math.random,
+    actor: actorFrom(env),
+    cwd,
+    names: { board: env.HERDR_BOARD_DOC ?? "herdr-board", archive: env.HERDR_BOARD_ARCHIVE_DOC ?? "herdr-board-archive" },
+  };
+  return { deps, close: client.close };
+};
+
+/** @param {unknown} error */
+const toErrorJson = (error) => {
+  if (error instanceof BoardError) return error.toJSON();
+  const kind = /** @type {{ kind?: unknown }} */ (error)?.kind;
+  return { error: typeof kind === "string" ? kind : "unexpected", hint: /** @type {Error} */ (error)?.message ?? String(error) };
+};
+
+/** @param {string[]} argv */
+const main = async (argv) => {
+  /** @type {(() => void) | null} */
+  let close = null;
+  try {
+    const command = parseCommand(argv);
+    const real = realDeps(process.env, process.cwd());
+    close = real.close;
+    process.stdout.write(`${JSON.stringify(await run(command, real.deps))}\n`);
+  } catch (error) {
+    process.stderr.write(`${JSON.stringify(toErrorJson(error))}\n`);
+    process.exitCode = 1;
+  } finally {
+    close?.();
+  }
+};
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));

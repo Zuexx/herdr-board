@@ -1,11 +1,13 @@
-import { assertReady, branchFor, findCard, replaceCard } from "./core/cards.js";
+import { resolve } from "node:path";
+import { addCard, assertReady, branchFor, editCard, findCard, moveCard, removeCard, replaceCard } from "./core/cards.js";
 import { BoardError } from "./core/errors.js";
 import { claimStatus } from "./core/lease.js";
 import { cardTerminals } from "./core/terminals.js";
 import { parseBoard } from "./core/validate.js";
 import { CoreError } from "./node/core-client.mjs";
+import { unknownAgent } from "./node/programs.mjs";
 
-/** @import { Board, Card, PullRequest } from "./core/types.js" */
+/** @import { Board, Card, CardPatch, NewCard, PullRequest } from "./core/types.js" */
 /** @import { Deps } from "./node/deps.js" */
 
 const maxAttempts = 5;
@@ -87,3 +89,50 @@ export const claim = async (deps, id) => {
     throw error;
   }
 };
+
+/** @param {Deps} deps @param {string} repo */
+const resolveRepo = (deps, repo) => deps.git.toplevel(resolve(deps.cwd, repo));
+
+/** @param {Deps} deps @param {string | undefined} agent */
+const checkAgent = async (deps, agent) => {
+  if (agent === undefined) return;
+  const keys = await deps.programs.keys();
+  if (!keys.includes(agent)) throw unknownAgent(agent, keys);
+};
+
+/** @param {Deps} deps @param {NewCard} input @returns {Promise<{ card: Card }>} */
+export const add = async (deps, input) => {
+  await checkAgent(deps, input.agent);
+  const repo = input.repo.trim() === "" ? input.repo : await resolveRepo(deps, input.repo);
+  return mutate(deps, (board) => {
+    const { board: next, card } = addCard(board, { ...input, repo }, { now: deps.now(), createdBy: deps.actor, random: deps.random });
+    return { board: next, result: { card } };
+  });
+};
+
+/** @param {Deps} deps @param {string} id @param {CardPatch} patch @returns {Promise<{ card: Card }>} */
+export const edit = async (deps, id, patch) => {
+  await checkAgent(deps, patch.agent);
+  const resolved = patch.repo === undefined || patch.repo.trim() === "" ? patch : { ...patch, repo: await resolveRepo(deps, patch.repo) };
+  return mutate(deps, (board) => {
+    const next = editCard(board, id, resolved);
+    return { board: next, result: { card: findCard(next, id) } };
+  });
+};
+
+/** @param {Deps} deps @param {string} id @param {Card["state"]} state @param {{ before?: string }} options @returns {Promise<{ card: Card }>} */
+export const move = (deps, id, state, options) =>
+  mutate(deps, (board) => {
+    const next = moveCard(board, id, state, options);
+    return { board: next, result: { card: findCard(next, id) } };
+  });
+
+/** @param {Deps} deps @param {string} id @param {{ force?: boolean }} options @returns {Promise<{ removed: string }>} */
+export const rm = (deps, id, options) =>
+  mutate(deps, (board) => {
+    const card = findCard(board, id);
+    if (card.claim && !options.force) {
+      throw new BoardError("claimed", `卡片 ${id} 已經被 ${card.claim.by} 認領，可能有 agent 正在做。確定要刪就加 --force。`, { id, by: card.claim.by });
+    }
+    return { board: removeCard(board, id), result: { removed: id } };
+  });

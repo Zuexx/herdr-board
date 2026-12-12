@@ -192,8 +192,9 @@ export const fakeDeps = (overrides = {}) => {
     git: fakeGit().api,
     platform: { findPullRequest: async ({ branch }) => prs[branch] ?? null },
     programs: {
+      keys: async () => ["claude"],
       argv: async (agent) => {
-        if (agent === "claude") return ["cswitch", "run", "--", "claude"];
+        if (agent === "claude") return ["cswitch", "run", "--"];
         throw new Error(`unknown agent ${agent}`);
       },
     },

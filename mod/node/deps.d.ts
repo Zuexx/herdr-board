@@ -46,6 +46,7 @@ export interface Platform {
 }
 
 export interface Programs {
+  keys(): Promise<string[]>;
   argv(agent: string): Promise<string[]>;
 }
 
