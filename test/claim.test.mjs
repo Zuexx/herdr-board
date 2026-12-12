@@ -158,6 +158,7 @@ test("mutate：doc 已寫入、備份失敗時照樣回成功，記一筆 backup
   const { deps } = fakeDeps({
     doc: doc.api,
     store: {
+      backupDir: "D:\\data\\backup",
       event: async (record) => {
         events.push(record);
       },

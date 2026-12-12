@@ -75,4 +75,5 @@ export interface CardView extends Card, Placement {
 export interface BoardView {
   cards: CardView[];
   warnings: string[];
+  backup_dir: string;
 }

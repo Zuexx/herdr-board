@@ -312,18 +312,25 @@ export const show = async (deps) => {
     });
     for (const card of recorded) await deps.store.event({ kind: "done", card: card.id, merged_at: card.done_at, by: deps.actor, at: now });
   }
-  return { cards: cards.map((card) => ({ ...card, done_at: card.done_at ?? done.get(card.id) ?? null })), warnings: [...warnings] };
+  return {
+    cards: cards.map((card) => ({ ...card, done_at: card.done_at ?? done.get(card.id) ?? null })),
+    warnings: [...warnings],
+    backup_dir: deps.store.backupDir,
+  };
 };
 
 export const archiveAfterMs = 7 * 24 * 60 * 60 * 1000;
 
-/** @param {Deps} deps @returns {Promise<{ archived: string[] }>} */
-export const archive = async (deps) => {
-  await show(deps);
+/** @param {Deps} deps @param {{ id?: string }} [options] @returns {Promise<{ archived: string[] }>} */
+export const archive = async (deps, options = {}) => {
+  const only = options.id;
+  if (only === undefined) await show(deps);
   const now = deps.now();
   /** @param {Card} card */
-  const due = (card) => card.done_at !== null && now - card.done_at >= archiveAfterMs;
-  const moving = (await readBoard(deps)).cards.filter(due);
+  const due = (card) => (only === undefined ? card.done_at !== null && now - card.done_at >= archiveAfterMs : card.id === only);
+  const stored = await readBoard(deps);
+  if (only !== undefined) findCard(stored, only);
+  const moving = stored.cards.filter(due);
   if (moving.length === 0) return { archived: [] };
   await mutate(
     deps,

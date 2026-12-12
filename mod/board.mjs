@@ -23,7 +23,7 @@ import { fileStore } from "./node/store.mjs";
  *   | { command: "rm", id: string, force?: boolean }
  *   | { command: "start", id: string }
  *   | { command: "next", repo: string }
- *   | { command: "archive" }} Command
+ *   | { command: "archive", id?: string }} Command
  */
 
 const usage = `用法：
@@ -34,7 +34,8 @@ const usage = `用法：
   node board.mjs rm <id> [--force]
   node board.mjs start <id>
   node board.mjs next --repo <r>
-  node board.mjs archive`;
+  node board.mjs archive [<id>]
+全域：--doc <名稱> 放在指令前面，改用那個 doc（實測用；archive 是 <名稱>-archive）`;
 
 /** @param {string} problem */
 const usageError = (problem) => new BoardError("usage", `${problem}\n${usage}`);
@@ -127,8 +128,9 @@ export const parseCommand = (argv) => {
     }
     case "archive": {
       const { positionals } = parse(rest, {});
-      expectPositionals(positionals, 0, "archive");
-      return { command };
+      if (positionals.length > 1) throw usageError(`archive 最多 1 個位置參數，收到 ${positionals.length} 個。`);
+      const [id] = positionals;
+      return id === undefined ? { command } : { command, id };
     }
     default:
       throw usageError(command === undefined ? "沒有指令。" : `不認識的指令 ${command}。`);
@@ -187,14 +189,33 @@ export const run = async (command, deps) => {
     case "next":
       return next(deps, { repo: command.repo });
     case "archive":
-      return archive(deps);
+      return archive(deps, command.id === undefined ? {} : { id: command.id });
   }
 };
 
-/** @param {Record<string, string | undefined>} env @param {string} cwd */
-const realDeps = (env, cwd) => {
+const docPattern = /^[a-z0-9_.-]{1,24}$/;
+
+/** @param {string[]} argv @returns {{ doc: string | null, command: Command }} */
+export const parseInvocation = (argv) => {
+  if (argv[0] !== "--doc") return { doc: null, command: parseCommand(argv) };
+  const doc = argv[1];
+  if (doc === undefined || !docPattern.test(doc)) {
+    throw usageError(`--doc 要接 1–24 個 a-z0-9-_. 字元的名稱（後面要接得上 -archive），收到 ${doc ?? "空的"}。`);
+  }
+  return { doc, command: parseCommand(argv.slice(2)) };
+};
+
+/** @param {Record<string, string | undefined>} env @param {string | null} doc */
+export const placesFor = (env, doc) => {
+  const base = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "herdr-board");
+  if (doc !== null) return { names: { board: doc, archive: `${doc}-archive` }, root: join(base, "docs", doc) };
+  return { names: { board: env.HERDR_BOARD_DOC ?? "herdr-board", archive: env.HERDR_BOARD_ARCHIVE_DOC ?? "herdr-board-archive" }, root: base };
+};
+
+/** @param {Record<string, string | undefined>} env @param {string} cwd @param {string | null} doc */
+const realDeps = (env, cwd, doc) => {
   const client = connectCore({ command: env.HC_BIN ?? "hc" });
-  const root = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "herdr-board");
+  const { names, root } = placesFor(env, doc);
   /** @type {Deps} */
   const deps = {
     doc: coreDoc(client),
@@ -207,7 +228,7 @@ const realDeps = (env, cwd) => {
     random: Math.random,
     actor: actorFrom(env),
     cwd,
-    names: { board: env.HERDR_BOARD_DOC ?? "herdr-board", archive: env.HERDR_BOARD_ARCHIVE_DOC ?? "herdr-board-archive" },
+    names,
   };
   return { deps, close: client.close };
 };
@@ -224,8 +245,8 @@ const main = async (argv) => {
   /** @type {(() => void) | null} */
   let close = null;
   try {
-    const command = parseCommand(argv);
-    const real = realDeps(process.env, process.cwd());
+    const { doc, command } = parseInvocation(argv);
+    const real = realDeps(process.env, process.cwd(), doc);
     close = real.close;
     const output = await run(command, real.deps);
     process.stdout.write(command.command === "show" && !command.json ? formatBoard(/** @type {BoardView} */ (output)) : `${JSON.stringify(output)}\n`);

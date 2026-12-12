@@ -109,3 +109,22 @@ test("archive：archive doc 已有同 id 的另一張舊卡（created_at 不同�
     [100, 200],
   );
 });
+
+test("archive <id>：不管 Done 幾天，只封存那一張", async () => {
+  const { deps, main, archived, events } = setup([card({ id: "aaa" }), card({ id: "bbb", done_at: now - archiveAfterMs })]);
+  assert.deepEqual(await archive(deps, { id: "aaa" }), { archived: ["aaa"] });
+  assert.deepEqual(main().cards.map((c) => c.id), ["bbb"]);
+  assert.deepEqual(archived()?.cards.map((c) => c.id), ["aaa"]);
+  assert.deepEqual(events.at(-1), { kind: "archive", cards: ["aaa"], by: "user", at: now });
+});
+
+test("archive <id>：沒有這張卡回 not_found，什麼都不寫", async () => {
+  const { deps, doc } = setup([card({ id: "aaa" })]);
+  await assert.rejects(archive(deps, { id: "zzz" }), (error) => error instanceof Error && "code" in error && error.code === "not_found");
+  assert.equal(doc.sets(), 0);
+});
+
+test("show 回 backup_dir，mod 照它監看", async () => {
+  const { deps } = setup([]);
+  assert.equal((await show(deps)).backup_dir, "D:\\data\\backup");
+});

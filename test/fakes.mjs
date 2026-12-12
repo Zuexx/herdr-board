@@ -203,6 +203,7 @@ export const fakeDeps = (overrides = {}) => {
       },
     },
     store: {
+      backupDir: "D:\\data\\backup",
       event: async (record) => {
         events.push(record);
       },

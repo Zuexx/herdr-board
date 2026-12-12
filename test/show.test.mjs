@@ -90,6 +90,7 @@ test("formatBoard：依欄分組，旗標和 PR 一行看得到", () => {
       { ...card({ id: "aaa", title: "甲" }), column: "ready", flag: null, terminals: [], pr: null },
       { ...card({ id: "bbb", title: "乙", branch: "feat/b" }), column: "running", flag: "ci_failed", terminals: [], pr: openPr },
     ],
+    backup_dir: "D:\\data\\backup",
     warnings: ["gh_unavailable: x"],
   });
   assert.match(text, /^Ready\n {2}aaa {2}甲/m);
