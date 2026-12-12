@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -114,6 +114,24 @@ test("realGit.prune：刪掉資料夾已不在的 worktree 紀錄", async () => 
       (await git.worktrees(repo)).map((worktree) => worktree.branch),
       ["main"],
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("realGit.toplevel：在 linked worktree（和它的子資料夾）裡回主 repo，不是 worktree 自己", async () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "herdr-board-git-")));
+  const repo = join(dir, "repo");
+  try {
+    execFileSync("git", ["init", "-q", "-b", "main", repo]);
+    execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "init"]);
+    const git = realGit();
+    const linked = join(repo, ".claude", "worktrees", "feat-x");
+    await git.addWorktree(repo, linked, "feat/x", "main");
+    mkdirSync(join(linked, "sub"));
+    assert.equal(await git.toplevel(linked), normalizeRepo(repo));
+    assert.equal(await git.toplevel(join(linked, "sub")), normalizeRepo(repo));
+    assert.equal(await git.toplevel(repo), normalizeRepo(repo));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { basename, dirname } from "node:path";
 import { normalizeRepo } from "../core/cards.js";
 import { BoardError } from "../core/errors.js";
 
@@ -17,7 +18,8 @@ export const git = (args, cwd) =>
 /** @param {string} cwd */
 export const toplevel = async (cwd) => {
   try {
-    return normalizeRepo((await git(["rev-parse", "--show-toplevel"], cwd)).trim());
+    const [top = "", common = ""] = (await git(["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"], cwd)).trim().split(/\r?\n/);
+    return normalizeRepo(basename(common) === ".git" ? dirname(common) : top);
   } catch {
     throw new BoardError("not_a_repo", `${cwd} 不在 git repo 裡。--repo 要指到一個 git repo（或在 repo 裡用 --repo .）。`, { path: cwd });
   }
