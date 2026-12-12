@@ -19,12 +19,17 @@ const setup = (cards, prs = {}) => {
 };
 
 test("show 第一次看到 merged：寫 done_at（用 PR 的合併時間）", async () => {
-  const { deps, main, doc } = setup([card({ branch: "feat/lint" })], { "feat/lint": merged(now - 5000) });
+  const { deps, main, doc, events } = setup([card({ branch: "feat/lint" })], { "feat/lint": merged(now - 5000) });
   await show(deps);
   assert.equal(main().cards[0]?.done_at, now - 5000);
+  assert.deepEqual(
+    events.filter((event) => event.kind === "done"),
+    [{ kind: "done", card: "c7f", merged_at: now - 5000, by: "user", at: now }],
+  );
   const sets = doc.sets();
   await show(deps);
   assert.equal(doc.sets(), sets, "已有 done_at 就不再寫");
+  assert.equal(events.filter((event) => event.kind === "done").length, 1);
 });
 
 test("show：沒有 merged 的卡不寫", async () => {

@@ -274,10 +274,12 @@ export const show = async (deps) => {
     if (card.done_at === null && card.pr !== null && card.pr !== "unknown" && card.pr.state === "merged") done.set(card.id, card.pr.merged_at ?? now);
   }
   if (done.size > 0) {
-    await mutate(deps, (current) => {
+    const recorded = await mutate(deps, (current) => {
       const updated = current.cards.map((card) => (card.done_at === null && done.has(card.id) ? { ...card, done_at: done.get(card.id) ?? now } : card));
-      return { board: updated.some((card, index) => card !== current.cards[index]) ? { ...current, cards: updated } : current, result: null };
+      const changed = updated.filter((card, index) => card !== current.cards[index]);
+      return { board: changed.length > 0 ? { ...current, cards: updated } : current, result: changed };
     });
+    for (const card of recorded) await deps.store.event({ kind: "done", card: card.id, merged_at: card.done_at, by: deps.actor, at: now });
   }
   return { cards: cards.map((card) => ({ ...card, done_at: card.done_at ?? done.get(card.id) ?? null })), warnings: [...warnings] };
 };
