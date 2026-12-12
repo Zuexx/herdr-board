@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "paths": { "herdr": ["./types/herdr.d.ts"] }
   },
-  "include": ["mod/core/**/*.js", "mod/core/**/*.d.ts", "mod/main.js", "types/gpui-kit.d.ts"]
+  "include": ["mod/core/**/*.js", "mod/core/**/*.d.ts", "mod/ui/**/*.js", "mod/main.js", "types/gpui-kit.d.ts"]
 }
