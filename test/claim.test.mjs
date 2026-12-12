@@ -4,7 +4,7 @@ import { claim, mutate } from "../mod/commands.mjs";
 import { BoardError } from "../mod/core/errors.js";
 import { leaseMs } from "../mod/core/lease.js";
 import { CoreError } from "../mod/node/core-client.mjs";
-import { board, card, fakeApp, fakeDeps, fakeDoc, now } from "./fakes.mjs";
+import { board, card, fakeApp, fakeDeps, fakeDoc, fakeGit, now } from "./fakes.mjs";
 
 /** @import { Board } from "../mod/core/types.js" */
 
@@ -126,4 +126,28 @@ test("mutate：沒改東西就不寫", async () => {
   assert.equal(result, 1);
   assert.equal(doc.sets(), 0);
   assert.equal(backups.length, 0);
+});
+
+test("新分支名在 git 已經有同名分支：加上卡片 id", async () => {
+  const { deps } = setup([card({})], { git: fakeGit({ branches: ["feat/lint"] }).api });
+  const { card: claimed } = await claim(deps, "c7f");
+  assert.equal(claimed.branch, "feat/lint-c7f");
+});
+
+test("新分支名有舊 PR（分支已刪、PR 已合併）：加上卡片 id", async () => {
+  const { deps } = setup([card({})], { prs: { "feat/lint": { state: "merged", checks: "pass", review: "approved", url: "u", merged_at: 1 } } });
+  const { card: claimed } = await claim(deps, "c7f");
+  assert.equal(claimed.branch, "feat/lint-c7f");
+});
+
+test("新分支名查不到 PR（gh 不能用）：保守加上卡片 id", async () => {
+  const { deps } = setup([card({})], {
+    platform: {
+      findPullRequest: async () => {
+        throw new BoardError("gh_unavailable", "no gh");
+      },
+    },
+  });
+  const { card: claimed } = await claim(deps, "c7f");
+  assert.equal(claimed.branch, "feat/lint-c7f");
 });

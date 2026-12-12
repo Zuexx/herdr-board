@@ -56,6 +56,17 @@ export const claim = async (deps, id) => {
     return prs.get(branch) ?? null;
   };
 
+  /** @param {Card} card @param {string} branch */
+  const freshBranch = async (card, branch) => {
+    const used =
+      (await deps.git.branchExists(card.repo, branch)) ||
+      (await prFor(card.repo, branch).then(
+        (pr) => pr !== null,
+        () => true,
+      ));
+    return used ? `${branch}-${card.id}` : branch;
+  };
+
   try {
     const outcome = await mutate(deps, async (board) => {
       const card = findCard(board, id);
@@ -80,7 +91,7 @@ export const claim = async (deps, id) => {
       }
       assertReady(card);
       /** @type {Card} */
-      const claimed = { ...card, branch: card.branch ?? branchFor(board, card), claim: { by: deps.actor, at: now, terminal: null } };
+      const claimed = { ...card, branch: card.branch ?? (await freshBranch(card, branchFor(board, card))), claim: { by: deps.actor, at: now, terminal: null } };
       return { board: replaceCard(board, claimed), result: { card: claimed, reused: false } };
     });
     if (!outcome.reused) await deps.store.event({ kind: "claim", card: id, by: deps.actor, at: outcome.card.claim?.at });

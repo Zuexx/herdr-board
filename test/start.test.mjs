@@ -58,20 +58,20 @@ test("已有同一個 repo 的 space（大小寫、結尾斜線不同）就沿�
 });
 
 test("branch 已存在：worktree add 不帶 base", async () => {
-  const { deps, git } = setup([card({})], { branches: ["feat/lint"] });
+  const { deps, git } = setup([card({ branch: "feat/lint" })], { branches: ["feat/lint"] });
   await start(deps, "c7f");
   assert.deepEqual(git.calls, [["addWorktree", "D:\\repo", worktreePath, "feat/lint", "null"]]);
 });
 
 test("worktree 已在：沿用，不再 add", async () => {
-  const { deps, git } = setup([card({})], { worktrees: [{ path: worktreePath.replace("D:", "d:"), branch: "feat/lint" }], branches: ["feat/lint"] });
+  const { deps, git } = setup([card({ branch: "feat/lint" })], { worktrees: [{ path: worktreePath.replace("D:", "d:"), branch: "feat/lint" }], branches: ["feat/lint"] });
   const result = await start(deps, "c7f");
   assert.deepEqual(git.calls, []);
   assert.equal(result.worktree, worktreePath.replace("D:", "d:"));
 });
 
 test("branch 已在別的 worktree 簽出：用那個 worktree", async () => {
-  const { deps, git } = setup([card({})], { worktrees: [{ path: "D:\\elsewhere", branch: "feat/lint" }], branches: ["feat/lint"] });
+  const { deps, git } = setup([card({ branch: "feat/lint" })], { worktrees: [{ path: "D:\\elsewhere", branch: "feat/lint" }], branches: ["feat/lint"] });
   const result = await start(deps, "c7f");
   assert.deepEqual(git.calls, []);
   assert.equal(result.worktree, "D:\\elsewhere");
