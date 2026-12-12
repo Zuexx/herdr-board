@@ -1,0 +1,32 @@
+# herdr-board 計畫
+
+agent first 的看板，做成 herdr-app 的 mod。先支援 Windows 的 herdr-app ＋ GitHub，拿 ai-projects（Home 和底下的 repo）自己的工作試用。
+
+## 平台與指令
+- 只支援 Windows 的 herdr-app（個人電腦和公司電腦）。Mac 先不做：user 的 Mac 只能跑 herdr CLI（TUI），沒有 mod。
+- 開發時用的版本：herdr-app 0.1.21、hc 0.1.23（2026-12-12）。API 會變，以本機 `~/.config/herdr-app/` 的 `AGENTS.md`、`herdr.d.ts`、`gpui-kit.d.ts` 為準（app 每次啟動會重寫，跟安裝的版本一致）。
+- 指令清單：`herdr-app commands`、`hc schema`（OpenRPC）、`herdr-app --skill`、`hc --skill`。驗 mod：`herdr-app check <mod 資料夾>`；截圖：`herdr-app shot <檔案>`。
+- node 已安裝（v25）。指令和測試路徑等規格定了再補。
+
+## 三層
+| 層 | 內容 | 綁在哪裡 |
+|---|---|---|
+| 畫面 | 看板面板、開工（`tab.new` 帶 argv 和 task）、顯示 agent 狀態（`agents()`） | herdr-app mod |
+| 資料與派工 | 卡片（herdr-core doc）、原子認領（`doc.set` 版本號）、事件記錄 | herdr-core（`hc`） |
+| 邏輯與平台 | 卡片狀態規則（純 JS，node 可測）；用分支查 PR（`gh`） | 不綁 herdr |
+
+## 工具
+- `tools/record-events.mjs`：把 `hc events --json` 逐行加上收到時間，寫到 `%LOCALAPPDATA%\herdr-board\events\YYYY-MM-DD.jsonl`（資料不進 repo）。用來量「用看板之前」的基準。沒有測試：它是暫時的量測工具，規格定了之後若要留著，再補測試。
+  - 啟動：`hc run --bg --no-parent --no-notify --outlive-parent --name board-events --label herdr-board=recorder --cwd <本 repo> -- node tools/record-events.mjs`
+  - 檢查：`hc get board-events`；停止：`hc kill board-events`。
+
+## grill-me 額外分支
+grill-me 時這些都要問到：
+- 卡片的欄位和欄（Inbox、Ready、Running、Needs human、Review、Done）怎麼對應到 herdr 的 tab 和 agent 狀態（`working`、`blocked`、`done`、`idle`）。
+- 待辦卡存在哪裡：herdr-core doc（每台電腦各自一份，公司和個人資料自然分開）還是 repo 裡的檔案。
+- 卡片怎麼來：手動、從 GitHub issue、從各 repo 的 PLAN.md／HANDOFF.md。
+- 開工時做什麼：開 worktree、分支名稱規則（`card/<id>-<slug>`？要不要沿用 `feat/<名稱>`）、跑哪個 agent、第一則訊息。
+- 跟 `/next-session`、`/ship` 的關係：卡片要不要取代 HANDOFF.md「下一個 session」。
+- mod 程式碼怎麼裝到 `~/.config/herdr-app/mods/`：junction（`mklink /J`，不用管理員）會不會觸發 hot reload，要實測。
+- 怎麼證明有用：以 events 基準比較的指標和門檻（見 HANDOFF 已定案）。
+- 畫面：照 Home 的最高原則，先出 `design/<名稱>.html` 小樣 A／B／C 讓 user 選。
