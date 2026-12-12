@@ -52,6 +52,20 @@ section .why{color:var(--muted);margin:0 0 12px;max-width:900px}
 .card .ti{font-size:13px;font-weight:500}
 .card .meta{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:11.5px;flex-wrap:wrap}
 .add{color:var(--dim);font-size:12px;padding:6px 8px;border:1px dashed var(--border);border-radius:8px}
+.card.sel{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg) inset}
+.board-split{flex:1;display:flex;min-height:0}
+.board-split .kanban{grid-template-columns:repeat(6,minmax(138px,1fr))}
+.detail{width:320px;flex:none;border-left:1px solid var(--border);background:var(--chrome);display:flex;flex-direction:column;font-size:13px;overflow:hidden}
+.detail .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:12px 14px 8px}
+.detail .dh .ti{font-size:15px;font-weight:600}
+.detail .x{color:var(--dim)}
+.detail dl{margin:0;padding:4px 14px;display:grid;grid-template-columns:64px 1fr;gap:6px 10px;font-size:12.5px}
+.detail dt{color:var(--dim)} .detail dd{margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.detail .mono{font-family:var(--mono);font-size:12px}
+.detail h4{margin:10px 14px 4px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.detail .body{margin:0 14px;color:var(--fg);font-size:12.5px;white-space:pre-line}
+.detail .last{margin:0 14px;padding:6px 8px;border-left:2px solid var(--blocked);color:var(--muted);font-size:12px;font-family:var(--mono)}
+.detail .acts{margin-top:auto;padding:10px 14px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap}
 
 /* B：側欄 */
 .side.b .divider{height:1px;background:var(--border);margin:8px 0}
@@ -80,7 +94,7 @@ section .why{color:var(--muted);margin:0 0 12px;max-width:900px}
 <!-- A -->
 <section>
 <h2>A｜整頁看板（一個 tab）</h2>
-<p class="why">六欄橫排，從命令面板或快捷鍵開成一個 tab，跟 terminal 分頁並列。規劃待辦時最清楚；但做事時要切過去才看得到誰卡住。</p>
+<p class="why">六欄橫排，從命令面板或快捷鍵開成一個 tab，跟 terminal 分頁並列。規劃待辦時最清楚；但做事時要切過去才看得到誰卡住。<br>點卡片在右邊開詳情（再點一次或按 Esc 收起），不離開看板；圖上選的是 vidyze 匯入流程。</p>
 <div class="win">
   <div class="side">
     <div class="search">Search or run　Ctrl⇧P</div>
@@ -90,6 +104,7 @@ section .why{color:var(--muted);margin:0 0 12px;max-width:900px}
   </div>
   <div class="main">
     <div class="tabs"><span class="tab">herdr-board 規格 <span class="ring"></span></span><span class="tab on">▦ Board</span><span class="tab">+</span></div>
+    <div class="board-split">
     <div class="kanban">
       <div class="col"><h3>Inbox <span>2</span></h3>
         <div class="card"><div class="ti">Underline 路線匯出 GPX</div><div class="meta">underline-tokyo · user</div></div>
@@ -104,7 +119,7 @@ section .why{color:var(--muted);margin:0 0 12px;max-width:900px}
         <div class="card"><div class="ti">contact-sheet 相簿排序</div><div class="meta"><span class="dot d-idle"></span> idle 15m · feat/album-sort</div></div>
       </div>
       <div class="col hot"><h3>Needs human <span>2</span></h3>
-        <div class="card hot"><div class="ti">vidyze 匯入流程</div><div class="meta"><span class="dot d-blocked"></span> 等你回 4m</div><div class="meta">「要刪掉舊的 cache 嗎？」</div></div>
+        <div class="card hot sel"><div class="ti">vidyze 匯入流程</div><div class="meta"><span class="dot d-blocked"></span> 等你回 4m</div><div class="meta">「要刪掉舊的 cache 嗎？」</div></div>
         <div class="card"><div class="ti">agent-bridge 帳號清單</div><div class="meta"><span class="dot d-done"></span> 做完 9m，看結果</div></div>
       </div>
       <div class="col"><h3>Review <span>1</span></h3>
@@ -113,6 +128,23 @@ section .why{color:var(--muted);margin:0 0 12px;max-width:900px}
       <div class="col"><h3>Done <span>1</span></h3>
         <div class="card"><div class="ti">niwa lint .mjs</div><div class="meta"><span class="badge b-green">#26 merged</span></div></div>
       </div>
+    </div>
+    <aside class="detail">
+      <div class="dh"><div><div class="ti">vidyze 匯入流程</div><div class="meta" style="color:var(--dim);font-size:12px">vidyze · c7f · user 建的</div></div><span class="x">✕</span></div>
+      <dl>
+        <dt>欄</dt><dd><span class="dot d-blocked"></span> Needs human · 等你回 4m</dd>
+        <dt>agent</dt><dd>claude · 領了 38m（租約到 14:12）</dd>
+        <dt>分支</dt><dd class="mono">feat/import-flow</dd>
+        <dt>worktree</dt><dd class="mono">vidyze/.claude/worktrees/import-flow</dd>
+        <dt>PR</dt><dd style="color:var(--dim)">還沒開</dd>
+      </dl>
+      <h4>說明</h4>
+      <p class="body">拖檔案進來就開始分析；
+同一支影片第二次匯入要沿用上次的 cache。</p>
+      <h4>agent 最後一句</h4>
+      <p class="last">要刪掉舊的 cache 嗎？舊格式跟新的不相容。</p>
+      <div class="acts"><span class="btn">到它的 terminal</span><span class="btn ghost">編輯</span><span class="btn ghost">移到…</span><span class="btn ghost">封存</span></div>
+    </aside>
     </div>
   </div>
 </div>
