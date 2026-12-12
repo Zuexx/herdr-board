@@ -52,7 +52,7 @@ test("parseWorktrees：git worktree list --porcelain", () => {
 });
 
 test("realGit：在暫存 repo 上建 worktree、查 branch、預設 base 取 origin/HEAD，沒有就退回 main", async () => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "herdr-board-git-")));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "herdr-board-git-")));
   const repo = join(dir, "repo");
   try {
     execFileSync("git", ["init", "-q", "-b", "main", repo]);
@@ -99,7 +99,7 @@ test("parseWorktrees：資料夾被刪掉的 worktree 標成 prunable", () => {
 });
 
 test("realGit.prune：刪掉資料夾已不在的 worktree 紀錄", async () => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "herdr-board-git-")));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "herdr-board-git-")));
   const repo = join(dir, "repo");
   try {
     execFileSync("git", ["init", "-q", "-b", "main", repo]);
@@ -120,7 +120,7 @@ test("realGit.prune：刪掉資料夾已不在的 worktree 紀錄", async () => 
 });
 
 test("realGit.toplevel：在 linked worktree（和它的子資料夾）裡回主 repo，不是 worktree 自己", async () => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "herdr-board-git-")));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "herdr-board-git-")));
   const repo = join(dir, "repo");
   try {
     execFileSync("git", ["init", "-q", "-b", "main", repo]);
