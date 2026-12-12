@@ -1,0 +1,14 @@
+● Read(file)
+  ⎿  Read 20 lines
+
+● 改好了，測試 165 個全過。
+
+● Bash(git push)
+  ⎿  done
+
+❯ 
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ◆ Opus(H) │ ████████░░ │ 83% │ 167K/1.0M │ $2.64 │ 5h: 92% (2h41m) │ 7d: 97% (3d18h)                                                                          auto-compact next
+  📁 ai-projects (feat/x) │ 🔑 0000 │ ⏱ 4m │ 🔥 40K/min │ Tasks: -
+  👤 main ⚠ 5h 92% 7d 97% │ ⇄ /switch → acct  5h: ~0%  7d: --
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt · ← 1 agent
