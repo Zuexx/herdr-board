@@ -240,13 +240,16 @@ export const next = async (deps, options) => {
   const repo = await resolveRepo(deps, options.repo);
   const board = await readBoard(deps);
   const terminals = await deps.app.terminals();
+  /** @param {Card} card */
+  const unfinished = (card) => card.claim?.by === deps.actor && card.claim.terminal === null;
   const candidates = board.cards
     .filter((card) => card.state === "ready" && sameRepo(card.repo, repo))
     .filter((card) => {
+      if (unfinished(card)) return true;
       const status = claimStatus(card, cardTerminals(card.id, terminals), deps.now());
       return status === "free" || status === "expired";
     })
-    .sort((a, b) => a.order - b.order);
+    .sort((a, b) => Number(unfinished(b)) - Number(unfinished(a)) || a.order - b.order);
   for (const card of candidates) {
     try {
       return await start(deps, card.id, { focus: false });

@@ -167,3 +167,20 @@ test("next：沒有可領的卡回 nothing_ready", async () => {
   const { deps } = setup([card({ state: "inbox" })]);
   await assert.rejects(next(deps, { repo: "." }), (error) => error instanceof BoardError && error.code === "nothing_ready");
 });
+
+test("next：開工中途失敗後重跑，接著做自己領的那張，不另領一張", async () => {
+  const cards = [card({ id: "aaa", order: 0 }), card({ id: "bbb", order: 1, title: "第二" })];
+  const { deps, git, stored } = setup(cards, { actor: "t42", spaces: [{ id: "spX", folder: "D:\\repo" }] });
+  git.failOn("addWorktree");
+  await assert.rejects(next(deps, { repo: "." }), failedAt("worktree"));
+  const result = await next(deps, { repo: "." });
+  assert.equal(result.card.id, "aaa");
+  assert.equal(stored().cards.find((each) => each.id === "bbb")?.claim, null);
+});
+
+test("next：同一個 actor 連跑兩次，第二次領下一張", async () => {
+  const cards = [card({ id: "aaa", order: 0 }), card({ id: "bbb", order: 1, title: "第二" })];
+  const { deps } = setup(cards, { actor: "t42", spaces: [{ id: "spX", folder: "D:\\repo" }] });
+  assert.equal((await next(deps, { repo: "." })).card.id, "aaa");
+  assert.equal((await next(deps, { repo: "." })).card.id, "bbb");
+});
