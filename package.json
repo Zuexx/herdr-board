@@ -7,7 +7,7 @@
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.mjs\"",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.mod.json",
     "types:check": "node tools/sync-types.mjs --check",
     "check": "npm run typecheck && npm test && npm run types:check"
   },
