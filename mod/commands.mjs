@@ -17,24 +17,26 @@ const maxAttempts = 5;
  * @template T
  * @param {Deps} deps
  * @param {(board: Board) => { board: Board, result: T } | Promise<{ board: Board, result: T }>} change
+ * @param {{ doc?: string }} [options]
  * @returns {Promise<T>}
  */
-export const mutate = async (deps, change) => {
+export const mutate = async (deps, change, options = {}) => {
+  const name = options.doc ?? deps.names.board;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const { value, version } = await deps.doc.get(deps.names.board);
+    const { value, version } = await deps.doc.get(name);
     const current = parseBoard(value);
     const { board: next, result } = await change(current);
     if (next === current) return result;
     try {
-      await deps.doc.set(deps.names.board, next, version);
+      await deps.doc.set(name, next, version);
     } catch (error) {
       if (error instanceof CoreError && error.kind === "conflict") {
-        await deps.store.event({ kind: "conflict", actor: deps.actor, at: deps.now(), attempt });
+        await deps.store.event({ kind: "conflict", doc: name, actor: deps.actor, at: deps.now(), attempt });
         continue;
       }
       throw error;
     }
-    await deps.store.backup(next);
+    if (name === deps.names.board) await deps.store.backup(next);
     return result;
   }
   throw new BoardError("conflict_retries", `看板連續 ${maxAttempts} 次在讀寫之間被別人改了，等一下再跑一次。`);
@@ -266,5 +268,45 @@ export const show = async (deps) => {
       return view;
     }),
   );
-  return { cards, warnings: [...warnings] };
+  /** @type {Map<string, number>} */
+  const done = new Map();
+  for (const card of cards) {
+    if (card.done_at === null && card.pr !== null && card.pr !== "unknown" && card.pr.state === "merged") done.set(card.id, card.pr.merged_at ?? now);
+  }
+  if (done.size > 0) {
+    await mutate(deps, (current) => {
+      const updated = current.cards.map((card) => (card.done_at === null && done.has(card.id) ? { ...card, done_at: done.get(card.id) ?? now } : card));
+      return { board: updated.some((card, index) => card !== current.cards[index]) ? { ...current, cards: updated } : current, result: null };
+    });
+  }
+  return { cards: cards.map((card) => ({ ...card, done_at: card.done_at ?? done.get(card.id) ?? null })), warnings: [...warnings] };
+};
+
+export const archiveAfterMs = 7 * 24 * 60 * 60 * 1000;
+
+/** @param {Deps} deps @returns {Promise<{ archived: string[] }>} */
+export const archive = async (deps) => {
+  await show(deps);
+  const now = deps.now();
+  /** @param {Card} card */
+  const due = (card) => card.done_at !== null && now - card.done_at >= archiveAfterMs;
+  const moving = (await readBoard(deps)).cards.filter(due);
+  if (moving.length === 0) return { archived: [] };
+  await mutate(
+    deps,
+    (stored) => {
+      const present = new Set(stored.cards.map((card) => card.id));
+      const fresh = moving.filter((card) => !present.has(card.id));
+      return fresh.length === 0 ? { board: stored, result: null } : { board: { ...stored, cards: [...stored.cards, ...fresh] }, result: null };
+    },
+    { doc: deps.names.archive },
+  );
+  const ids = new Set(moving.map((card) => card.id));
+  const archived = await mutate(deps, (current) => {
+    const leaving = current.cards.filter((card) => ids.has(card.id) && due(card));
+    if (leaving.length === 0) return { board: current, result: /** @type {string[]} */ ([]) };
+    return { board: { ...current, cards: current.cards.filter((card) => !leaving.includes(card)) }, result: leaving.map((card) => card.id) };
+  });
+  await deps.store.event({ kind: "archive", cards: archived, by: deps.actor, at: now });
+  return { archived };
 };

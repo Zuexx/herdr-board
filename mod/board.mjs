@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { add, edit, move, next, rm, show, start } from "./commands.mjs";
+import { add, archive, edit, move, next, rm, show, start } from "./commands.mjs";
 import { BoardError } from "./core/errors.js";
 import { connectCore } from "./node/core-client.mjs";
 import { herdrApp } from "./node/app.mjs";
@@ -22,7 +22,8 @@ import { fileStore } from "./node/store.mjs";
  *   | { command: "move", id: string, state: CardState, before?: string }
  *   | { command: "rm", id: string, force?: boolean }
  *   | { command: "start", id: string }
- *   | { command: "next", repo: string }} Command
+ *   | { command: "next", repo: string }
+ *   | { command: "archive" }} Command
  */
 
 const usage = `用法：
@@ -32,7 +33,8 @@ const usage = `用法：
   node board.mjs move <id> inbox|ready [--before <id>]
   node board.mjs rm <id> [--force]
   node board.mjs start <id>
-  node board.mjs next --repo <r>`;
+  node board.mjs next --repo <r>
+  node board.mjs archive`;
 
 /** @param {string} problem */
 const usageError = (problem) => new BoardError("usage", `${problem}\n${usage}`);
@@ -123,6 +125,11 @@ export const parseCommand = (argv) => {
       if (typeof values.repo !== "string") throw usageError("next 要 --repo（在 repo 裡可以用 --repo .）。");
       return { command, repo: values.repo };
     }
+    case "archive": {
+      const { positionals } = parse(rest, {});
+      expectPositionals(positionals, 0, "archive");
+      return { command };
+    }
     default:
       throw usageError(command === undefined ? "沒有指令。" : `不認識的指令 ${command}。`);
   }
@@ -179,6 +186,8 @@ export const run = async (command, deps) => {
       return start(deps, command.id);
     case "next":
       return next(deps, { repo: command.repo });
+    case "archive":
+      return archive(deps);
   }
 };
 

@@ -38,6 +38,8 @@ test("parseCommand：start 和 next", () => {
   assert.deepEqual(parseCommand(["next", "--repo", "."]), { command: "next", repo: "." });
   assert.throws(() => parseCommand(["next"]), isCode("usage"));
   assert.throws(() => parseCommand(["start"]), isCode("usage"));
+  assert.deepEqual(parseCommand(["archive"]), { command: "archive" });
+  assert.throws(() => parseCommand(["archive", "x"]), isCode("usage"));
 });
 
 test("parseCommand：錯誤都是 usage 並說怎麼用", () => {

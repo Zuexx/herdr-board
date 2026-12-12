@@ -30,7 +30,7 @@ export const fakeDoc = () => {
   /** @type {Map<string, { value: unknown, version: number }>} */
   const docs = new Map();
   let conflicts = 0;
-  /** @type {(() => void) | null} */
+  /** @type {((name: string) => void) | null} */
   let beforeSet = null;
   /** @type {(() => void) | null} */
   let afterGet = null;
@@ -47,7 +47,7 @@ export const fakeDoc = () => {
     /** @param {string} name @param {unknown} value @param {number} version */
     set: async (name, value, version) => {
       sets++;
-      beforeSet?.();
+      beforeSet?.(name);
       if (conflicts > 0) {
         conflicts--;
         throw new CoreError("conflict", "fake conflict");
@@ -68,7 +68,7 @@ export const fakeDoc = () => {
     conflictTimes: (count) => {
       conflicts = count;
     },
-    /** @param {() => void} hook */
+    /** @param {(name: string) => void} hook */
     beforeSet: (hook) => {
       beforeSet = hook;
     },
