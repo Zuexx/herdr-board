@@ -1,4 +1,5 @@
 import { BoardError } from "./errors.js";
+import { slugify } from "./slug.js";
 
 /** @import { Board, Card, CardPatch, CardState, NewCard } from "./types.js" */
 
@@ -25,7 +26,7 @@ export const findCard = (board, id) => {
 };
 
 /** @param {Pick<Card, "id" | "title" | "repo" | "task">} card */
-const assertReady = (card) => {
+export const assertReady = (card) => {
   const missing = /** @type {const} */ (["title", "repo", "task"]).filter((field) => card[field].trim() === "");
   if (missing.length > 0) {
     throw new BoardError("not_ready", `卡片 ${card.id} 缺 ${missing.join("、")}，Ready 的卡要 title、repo、task 都有，開工時 task 就是第一則訊息。`, {
@@ -114,4 +115,14 @@ export const moveCard = (board, id, state, options) => {
 export const removeCard = (board, id) => {
   findCard(board, id);
   return { ...board, cards: board.cards.filter((card) => card.id !== id) };
+};
+
+/** @param {Board} board @param {Card} updated */
+export const replaceCard = (board, updated) => ({ ...board, cards: board.cards.map((card) => (card.id === updated.id ? updated : card)) });
+
+/** @param {Board} board @param {Card} card */
+export const branchFor = (board, card) => {
+  const branch = `${card.kind}/${slugify(card.title, card.id)}`;
+  const taken = board.cards.some((other) => other.id !== card.id && other.branch === branch);
+  return taken ? `${branch}-${card.id}` : branch;
 };
