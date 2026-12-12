@@ -2,3 +2,5 @@ node_modules/
 .decisions/
 .claude/worktrees/
 *.log
+mod/jsconfig.json
+mod/gpui-kit.d.ts

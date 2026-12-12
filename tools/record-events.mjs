@@ -8,8 +8,10 @@ const restartDelayMs = 5000;
 
 mkdirSync(outDir, { recursive: true });
 
+/** @param {Date} now */
 const fileFor = (now) => join(outDir, `${now.toISOString().slice(0, 10)}.jsonl`);
 
+/** @param {string} kind @param {unknown} payload */
 const record = (kind, payload) => {
   const now = new Date();
   appendFileSync(fileFor(now), `${JSON.stringify({ received_at: now.toISOString(), kind, payload })}\n`);
