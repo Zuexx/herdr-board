@@ -6,7 +6,7 @@
       "title": "Board",
       "command": "tab.new",
       "args": { "name": "Board", "mod": "herdr-board", "props": { "part": "page" } },
-      "words": ["kanban", "看板", "cards"]
+      "words": "kanban 看板 cards"
     }
   ]
 }

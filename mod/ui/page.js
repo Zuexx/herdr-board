@@ -17,11 +17,11 @@ export const openDialog = (doc, fields) =>
   openOverlay({ mod: "herdr-board", kind: "dialog", width: 480, props: { part: "dialog", ...(doc === null ? {} : { doc }), ...fields } });
 
 export class Page {
-  /** @param {Source} source @param {AsyncContext} cx */
-  constructor(source, cx) {
+  /** @param {Source} source @param {string | null} selected @param {AsyncContext} cx */
+  constructor(source, selected, cx) {
     this.source = source;
     /** @type {string | null} */
-    this.selected = null;
+    this.selected = selected;
     /** @type {FocusHandle} */
     this.handle = cx.focus_handle();
   }
@@ -133,6 +133,7 @@ export class Page {
     return v_flex()
       .id("page-detail")
       .w(detailWidth)
+      .h_full()
       .flex_none()
       .min_h(0)
       .p(16)

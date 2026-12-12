@@ -87,8 +87,8 @@ export const focusCard = (card) => {
   return true;
 };
 
-/** @param {string | null} doc */
-export const openPage = (doc) => {
+/** @param {string | null} doc @param {string} [select] */
+export const openPage = (doc, select) => {
   const tab = spaces()
     .flatMap((space) => space.tabs)
     .find((candidate) => candidate.name === pageTitle(doc));
@@ -96,7 +96,11 @@ export const openPage = (doc) => {
     run("tab.select", { id: tab.id });
     return;
   }
-  run("tab.new", { name: pageTitle(doc), mod: "herdr-board", props: doc === null ? { part: "page" } : { part: "page", doc } });
+  run("tab.new", {
+    name: pageTitle(doc),
+    mod: "herdr-board",
+    props: { part: "page", ...(doc === null ? {} : { doc }), ...(select === undefined ? {} : { select }) },
+  });
 };
 
 /** @param {string | null} doc */

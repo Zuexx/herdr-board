@@ -29,7 +29,7 @@ export class Side {
       .cursor_pointer()
       .tooltip(card.repo)
       .on_click(() => {
-        if (!focusCard(card)) openPage(this.source.doc);
+        if (!focusCard(card)) openPage(this.source.doc, card.id);
       })
       .child(div().flex_1().min_w(0).truncate().child(card.title))
       .when(card.column === "ready", (el) => el.child(button(t, `side-start-${card.id}`, "開工", (_e, cx) => this.source.act(["start", card.id], cx), { primary: true }).h(22).px(8)))

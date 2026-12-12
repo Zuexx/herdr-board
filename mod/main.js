@@ -18,7 +18,7 @@ export default class Board extends View {
       return;
     }
     this.source = new Source(doc, cx, { effects: given.part === "side" });
-    this.view = given.part === "page" ? new Page(this.source, cx) : new Side(this.source);
+    this.view = given.part === "page" ? new Page(this.source, typeof given.select === "string" ? given.select : null, cx) : new Side(this.source);
   }
 
   close() {
