@@ -31,6 +31,7 @@ export interface AppApi {
 export interface Worktree {
   path: string;
   branch: string | null;
+  prunable?: true;
 }
 
 export interface GitApi {
@@ -38,6 +39,7 @@ export interface GitApi {
   worktrees(repo: string): Promise<Worktree[]>;
   branchExists(repo: string, branch: string): Promise<boolean>;
   defaultBase(repo: string): Promise<string>;
+  prune(repo: string): Promise<void>;
   addWorktree(repo: string, path: string, branch: string, base: string | null): Promise<void>;
 }
 

@@ -190,7 +190,10 @@ const step = async (id, step, action) => {
 const ensureWorktree = async (deps, card) => {
   const branch = /** @type {string} */ (card.branch);
   const path = worktreePathFor(card.repo, branch);
-  const worktrees = await deps.git.worktrees(card.repo);
+  const listed = await deps.git.worktrees(card.repo);
+  const stale = listed.some((worktree) => worktree.prunable && (worktree.branch === branch || sameRepo(worktree.path, path)));
+  if (stale) await deps.git.prune(card.repo);
+  const worktrees = stale ? await deps.git.worktrees(card.repo) : listed;
   const checkedOut = worktrees.find((worktree) => worktree.branch === branch);
   if (checkedOut) return checkedOut.path;
   const occupying = worktrees.find((worktree) => sameRepo(worktree.path, path));

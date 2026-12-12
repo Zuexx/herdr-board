@@ -184,3 +184,13 @@ test("next：同一個 actor 連跑兩次，第二次領下一張", async () => 
   assert.equal((await next(deps, { repo: "." })).card.id, "aaa");
   assert.equal((await next(deps, { repo: "." })).card.id, "bbb");
 });
+
+test("branch 的 worktree 資料夾被手動刪掉（prunable）：prune 後重建，不沿用不存在的路徑", async () => {
+  const { deps, git } = setup([card({ branch: "feat/lint" })], {
+    worktrees: [{ path: "D:\\gone", branch: "feat/lint", prunable: true }],
+    branches: ["feat/lint"],
+  });
+  const result = await start(deps, "c7f");
+  assert.deepEqual(git.calls, [["prune", "D:\\repo"], ["addWorktree", "D:\\repo", worktreePath, "feat/lint", "null"]]);
+  assert.equal(result.worktree, worktreePath);
+});

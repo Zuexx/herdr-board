@@ -32,7 +32,8 @@ export const parseWorktrees = (text) =>
       const path = lines.find((line) => line.startsWith("worktree "))?.slice("worktree ".length);
       if (path === undefined) return [];
       const ref = lines.find((line) => line.startsWith("branch "))?.slice("branch ".length);
-      return [{ path: normalizeRepo(path), branch: ref === undefined ? null : ref.replace(/^refs\/heads\//, "") }];
+      const prunable = lines.some((line) => line === "prunable" || line.startsWith("prunable "));
+      return [{ path: normalizeRepo(path), branch: ref === undefined ? null : ref.replace(/^refs\/heads\//, ""), ...(prunable ? { prunable: /** @type {const} */ (true) } : {}) }];
     });
 
 /** @returns {import("./deps.js").GitApi} */
@@ -49,6 +50,9 @@ export const realGit = () => ({
       (ref) => ref.trim(),
       () => "main",
     ),
+  prune: async (repo) => {
+    await git(["worktree", "prune"], repo);
+  },
   addWorktree: async (repo, path, branch, base) => {
     await git(base === null ? ["worktree", "add", path, branch] : ["worktree", "add", "--no-track", "-b", branch, path, base], repo);
   },

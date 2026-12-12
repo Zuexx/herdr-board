@@ -89,3 +89,32 @@ test("realGit：在暫存 repo 上建 worktree、查 branch、預設 base 取 or
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("parseWorktrees：資料夾被刪掉的 worktree 標成 prunable", () => {
+  const text = ["worktree D:/Labs/repo", "HEAD 6c78ceb", "branch refs/heads/main", "", "worktree D:/Labs/repo/.claude/worktrees/feat-x", "HEAD c86b363", "branch refs/heads/feat/x", "prunable gitdir file points to non-existent location", ""].join("\n");
+  assert.deepEqual(parseWorktrees(text), [
+    { path: "D:\\Labs\\repo", branch: "main" },
+    { path: "D:\\Labs\\repo\\.claude\\worktrees\\feat-x", branch: "feat/x", prunable: true },
+  ]);
+});
+
+test("realGit.prune：刪掉資料夾已不在的 worktree 紀錄", async () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "herdr-board-git-")));
+  const repo = join(dir, "repo");
+  try {
+    execFileSync("git", ["init", "-q", "-b", "main", repo]);
+    execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "init"]);
+    const git = realGit();
+    const gone = join(repo, ".claude", "worktrees", "feat-x");
+    await git.addWorktree(repo, gone, "feat/x", "main");
+    rmSync(gone, { recursive: true, force: true });
+    assert.equal((await git.worktrees(repo)).find((worktree) => worktree.branch === "feat/x")?.prunable, true);
+    await git.prune(repo);
+    assert.deepEqual(
+      (await git.worktrees(repo)).map((worktree) => worktree.branch),
+      ["main"],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

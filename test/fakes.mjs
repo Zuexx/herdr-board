@@ -158,6 +158,10 @@ export const fakeGit = (options = {}) => {
     worktrees: async () => structuredClone(worktrees),
     branchExists: async (_repo, branch) => branches.has(branch),
     defaultBase: async () => "origin/main",
+    prune: async (repo) => {
+      calls.push(["prune", repo]);
+      for (let index = worktrees.length - 1; index >= 0; index--) if (worktrees[index]?.prunable) worktrees.splice(index, 1);
+    },
     addWorktree: async (repo, path, branch, base) => {
       calls.push(["addWorktree", repo, path, branch, String(base)]);
       if (fail === "addWorktree") {
