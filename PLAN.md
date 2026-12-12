@@ -27,6 +27,6 @@ grill-me 時這些都要問到：
 - 卡片怎麼來：手動、從 GitHub issue、從各 repo 的 PLAN.md／HANDOFF.md。
 - 開工時做什麼：開 worktree、分支名稱規則（`card/<id>-<slug>`？要不要沿用 `feat/<名稱>`）、跑哪個 agent、第一則訊息。
 - 跟 `/next-session`、`/ship` 的關係：卡片要不要取代 HANDOFF.md「下一個 session」。
-- mod 程式碼怎麼裝到 `~/.config/herdr-app/mods/`：junction（`mklink /J`，不用管理員）會不會觸發 hot reload，要實測。
+- mod 程式碼怎麼裝到 `~/.config/herdr-app/mods/`：已實測（2026-12-12），junction 會載入但改檔不會 hot reload，改用複製＋`tools/dev-sync.mjs`。
 - 怎麼證明有用：以 events 基準比較的指標和門檻（見 HANDOFF 已定案）。
 - 畫面：照 Home 的最高原則，先出 `design/<名稱>.html` 小樣 A／B／C 讓 user 選。
