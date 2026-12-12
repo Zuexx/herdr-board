@@ -28,6 +28,13 @@ test("parseCommand：move 和 rm", () => {
   assert.deepEqual(parseCommand(["rm", "c7f", "--force"]), { command: "rm", id: "c7f", force: true });
 });
 
+test("parseCommand：start 和 next", () => {
+  assert.deepEqual(parseCommand(["start", "c7f"]), { command: "start", id: "c7f" });
+  assert.deepEqual(parseCommand(["next", "--repo", "."]), { command: "next", repo: "." });
+  assert.throws(() => parseCommand(["next"]), isCode("usage"));
+  assert.throws(() => parseCommand(["start"]), isCode("usage"));
+});
+
 test("parseCommand：錯誤都是 usage 並說怎麼用", () => {
   for (const argv of [[], ["fly"], ["add", "--title", "x"], ["move", "c7f", "done"], ["add", "--repo", ".", "--title", "x", "--kind", "chore"], ["edit"], ["rm", "a", "--bogus"]]) {
     assert.throws(() => parseCommand(argv), isCode("usage"), JSON.stringify(argv));

@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { normalizeRepo } from "../core/cards.js";
 import { BoardError } from "../core/errors.js";
 
 /** @param {string[]} args @param {string} cwd @returns {Promise<string>} */
@@ -16,8 +17,39 @@ export const git = (args, cwd) =>
 /** @param {string} cwd */
 export const toplevel = async (cwd) => {
   try {
-    return (await git(["rev-parse", "--show-toplevel"], cwd)).trim();
+    return normalizeRepo((await git(["rev-parse", "--show-toplevel"], cwd)).trim());
   } catch {
     throw new BoardError("not_a_repo", `${cwd} 不在 git repo 裡。--repo 要指到一個 git repo（或在 repo 裡用 --repo .）。`, { path: cwd });
   }
 };
+
+/** @param {string} text @returns {import("./deps.js").Worktree[]} */
+export const parseWorktrees = (text) =>
+  text
+    .split(/\r?\n\r?\n/)
+    .map((block) => block.split(/\r?\n/))
+    .flatMap((lines) => {
+      const path = lines.find((line) => line.startsWith("worktree "))?.slice("worktree ".length);
+      if (path === undefined) return [];
+      const ref = lines.find((line) => line.startsWith("branch "))?.slice("branch ".length);
+      return [{ path: normalizeRepo(path), branch: ref === undefined ? null : ref.replace(/^refs\/heads\//, "") }];
+    });
+
+/** @returns {import("./deps.js").GitApi} */
+export const realGit = () => ({
+  toplevel,
+  worktrees: async (repo) => parseWorktrees(await git(["worktree", "list", "--porcelain"], repo)),
+  branchExists: async (repo, branch) =>
+    git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], repo).then(
+      () => true,
+      () => false,
+    ),
+  defaultBase: async (repo) =>
+    git(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], repo).then(
+      (ref) => ref.trim(),
+      () => "main",
+    ),
+  addWorktree: async (repo, path, branch, base) => {
+    await git(base === null ? ["worktree", "add", path, branch] : ["worktree", "add", "--no-track", "-b", branch, path, base], repo);
+  },
+});

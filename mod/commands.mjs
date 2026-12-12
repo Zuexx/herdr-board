@@ -1,5 +1,5 @@
-import { resolve } from "node:path";
-import { addCard, assertReady, branchFor, editCard, findCard, moveCard, removeCard, replaceCard } from "./core/cards.js";
+import { join, resolve } from "node:path";
+import { addCard, assertReady, branchFor, editCard, findCard, moveCard, normalizeRepo, removeCard, replaceCard, sameRepo } from "./core/cards.js";
 import { BoardError } from "./core/errors.js";
 import { claimStatus } from "./core/lease.js";
 import { cardTerminals } from "./core/terminals.js";
@@ -136,3 +136,106 @@ export const rm = (deps, id, options) =>
     }
     return { board: removeCard(board, id), result: { removed: id } };
   });
+
+/** @param {Card} card */
+export const firstMessage = (card) => `${card.task}\n\n卡片 ${card.id}，分支 ${card.branch}；做完用 /ship 開 PR。`;
+
+/** @param {string} repo @param {string} branch */
+export const worktreePathFor = (repo, branch) => join(repo, ".claude", "worktrees", branch.replaceAll("/", "-"));
+
+/**
+ * @template T
+ * @param {string} id @param {string} step @param {() => Promise<T>} action @returns {Promise<T>}
+ */
+const step = async (id, step, action) => {
+  try {
+    return await action();
+  } catch (error) {
+    const reason = error instanceof BoardError ? error.toJSON() : { error: "unexpected", hint: /** @type {Error} */ (error)?.message ?? String(error) };
+    throw new BoardError(
+      "start_failed",
+      `開工卡在「${step}」：${reason.hint}\n已經做完的步驟會留著，修好後再跑一次 \`node board.mjs start ${id}\` 會從這裡接下去。`,
+      { id, step, cause: reason },
+    );
+  }
+};
+
+/** @param {Deps} deps @param {Card} card @returns {Promise<string>} */
+const ensureWorktree = async (deps, card) => {
+  const branch = /** @type {string} */ (card.branch);
+  const path = worktreePathFor(card.repo, branch);
+  const worktrees = await deps.git.worktrees(card.repo);
+  const checkedOut = worktrees.find((worktree) => worktree.branch === branch);
+  if (checkedOut) return checkedOut.path;
+  const occupying = worktrees.find((worktree) => sameRepo(worktree.path, path));
+  if (occupying) {
+    throw new BoardError("worktree_conflict", `${path} 已經是 ${occupying.branch ?? "detached HEAD"} 的 worktree，不是 ${branch}。搬走或刪掉那個 worktree 再開工。`, { path });
+  }
+  const base = (await deps.git.branchExists(card.repo, branch)) ? null : await deps.git.defaultBase(card.repo);
+  await deps.git.addWorktree(card.repo, path, branch, base);
+  return path;
+};
+
+/** @param {Deps} deps @param {string} repo @returns {Promise<string>} */
+const ensureSpace = async (deps, repo) => {
+  const found = (await deps.app.spaces()).find((space) => space.folder !== null && sameRepo(space.folder, repo));
+  return found ? found.id : deps.app.newSpace(normalizeRepo(repo));
+};
+
+/**
+ * @param {Deps} deps @param {string} id @param {{ focus?: boolean }} [options]
+ * @returns {Promise<{ card: Card, worktree: string, tab: string, terminal: string, reused: boolean }>}
+ */
+export const start = async (deps, id, options = {}) => {
+  const focus = options.focus ?? deps.actor === "user";
+  const { card: claimed } = await claim(deps, id);
+  const worktree = await step(id, "worktree", () => ensureWorktree(deps, claimed));
+  const alive = cardTerminals(id, await deps.app.terminals()).find((terminal) => terminal.alive);
+  /** @type {{ tab: string, terminal: string }} */
+  let opened;
+  if (alive) {
+    opened = { tab: alive.tab ?? "", terminal: alive.terminal };
+  } else {
+    const space = await step(id, "space", () => ensureSpace(deps, claimed.repo));
+    const argv = await step(id, "tab", () => deps.programs.argv(claimed.agent));
+    opened = await step(id, "tab", () =>
+      deps.app.newTab({ name: claimed.title, space, folder: worktree, argv, task: firstMessage(claimed), focus }),
+    );
+    await step(id, "label", () => deps.app.label(opened.terminal, { card: id }));
+  }
+  const card = await mutate(deps, (board) => {
+    const current = findCard(board, id);
+    if (current.claim?.by !== deps.actor) {
+      throw new BoardError("lost_claim", `卡片 ${id} 的認領被 ${current.claim?.by ?? "清掉"} 拿走了，terminal ${opened.terminal} 還開著，自己決定要不要關。`, { id, terminal: opened.terminal });
+    }
+    if (current.claim.terminal === opened.terminal) return { board, result: current };
+    /** @type {Card} */
+    const updated = { ...current, claim: { ...current.claim, terminal: opened.terminal } };
+    return { board: replaceCard(board, updated), result: updated };
+  });
+  if (!alive) await deps.store.event({ kind: "start", card: id, by: deps.actor, terminal: opened.terminal, at: deps.now() });
+  return { card, worktree, tab: opened.tab, terminal: opened.terminal, reused: Boolean(alive) };
+};
+
+/** @param {Deps} deps @param {{ repo: string }} options */
+export const next = async (deps, options) => {
+  const repo = await resolveRepo(deps, options.repo);
+  const board = await readBoard(deps);
+  const terminals = await deps.app.terminals();
+  const candidates = board.cards
+    .filter((card) => card.state === "ready" && sameRepo(card.repo, repo))
+    .filter((card) => {
+      const status = claimStatus(card, cardTerminals(card.id, terminals), deps.now());
+      return status === "free" || status === "expired";
+    })
+    .sort((a, b) => a.order - b.order);
+  for (const card of candidates) {
+    try {
+      return await start(deps, card.id, { focus: false });
+    } catch (error) {
+      if (error instanceof BoardError && (error.code === "already_claimed" || error.code === "has_pr")) continue;
+      throw error;
+    }
+  }
+  throw new BoardError("nothing_ready", `${normalizeRepo(repo)} 沒有可以領的 Ready 卡。`, { repo: normalizeRepo(repo) });
+};

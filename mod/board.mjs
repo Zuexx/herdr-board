@@ -2,11 +2,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { add, edit, move, rm } from "./commands.mjs";
+import { add, edit, move, next, rm, start } from "./commands.mjs";
 import { BoardError } from "./core/errors.js";
 import { connectCore } from "./node/core-client.mjs";
-import { coreDoc, coreTerminals } from "./node/doc.mjs";
-import { toplevel } from "./node/git.mjs";
+import { herdrApp } from "./node/app.mjs";
+import { coreDoc } from "./node/doc.mjs";
+import { realGit } from "./node/git.mjs";
 import { defaultProgramsFile, readPrograms } from "./node/programs.mjs";
 import { fileStore } from "./node/store.mjs";
 
@@ -17,14 +18,18 @@ import { fileStore } from "./node/store.mjs";
  * @typedef {{ command: "add", input: NewCard }
  *   | { command: "edit", id: string, patch: CardPatch }
  *   | { command: "move", id: string, state: CardState, before?: string }
- *   | { command: "rm", id: string, force?: boolean }} Command
+ *   | { command: "rm", id: string, force?: boolean }
+ *   | { command: "start", id: string }
+ *   | { command: "next", repo: string }} Command
  */
 
 const usage = `用法：
   node board.mjs add --repo <r> --title <t> [--task <md>] [--agent <k>] [--kind feat|fix] [--ready]
   node board.mjs edit <id> [--title ...] [--task ...] [--repo ...] [--agent ...] [--kind feat|fix]
   node board.mjs move <id> inbox|ready [--before <id>]
-  node board.mjs rm <id> [--force]`;
+  node board.mjs rm <id> [--force]
+  node board.mjs start <id>
+  node board.mjs next --repo <r>`;
 
 /** @param {string} problem */
 const usageError = (problem) => new BoardError("usage", `${problem}\n${usage}`);
@@ -99,6 +104,17 @@ export const parseCommand = (argv) => {
       expectPositionals(positionals, 1, "rm");
       return { command, id: /** @type {string} */ (positionals[0]), ...(values.force ? { force: true } : {}) };
     }
+    case "start": {
+      const { positionals } = parse(rest, {});
+      expectPositionals(positionals, 1, "start");
+      return { command, id: /** @type {string} */ (positionals[0]) };
+    }
+    case "next": {
+      const { values, positionals } = parse(rest, { repo: { type: "string" } });
+      expectPositionals(positionals, 0, "next");
+      if (typeof values.repo !== "string") throw usageError("next 要 --repo（在 repo 裡可以用 --repo .）。");
+      return { command, repo: values.repo };
+    }
     default:
       throw usageError(command === undefined ? "沒有指令。" : `不認識的指令 ${command}。`);
   }
@@ -118,6 +134,10 @@ export const run = async (command, deps) => {
       return move(deps, command.id, command.state, command.before === undefined ? {} : { before: command.before });
     case "rm":
       return rm(deps, command.id, { force: command.force ?? false });
+    case "start":
+      return start(deps, command.id);
+    case "next":
+      return next(deps, { repo: command.repo });
   }
 };
 
@@ -133,21 +153,8 @@ const realDeps = (env, cwd) => {
   /** @type {Deps} */
   const deps = {
     doc: coreDoc(client),
-    app: {
-      terminals: coreTerminals(client),
-      spaces: async () => notYet("app.spaces"),
-      newSpace: async () => notYet("app.newSpace"),
-      newTab: async () => notYet("app.newTab"),
-      label: async () => notYet("app.label"),
-      settleTab: async () => notYet("app.settleTab"),
-    },
-    git: {
-      toplevel,
-      worktrees: async () => notYet("git.worktrees"),
-      branchExists: async () => notYet("git.branchExists"),
-      defaultBase: async () => notYet("git.defaultBase"),
-      addWorktree: async () => notYet("git.addWorktree"),
-    },
+    app: herdrApp({ client, command: env.HERDR_APP_BIN ?? "herdr-app" }),
+    git: realGit(),
     platform: { findPullRequest: async () => notYet("platform.findPullRequest") },
     programs: readPrograms(env.HERDR_PROGRAMS ?? defaultProgramsFile()),
     store: fileStore({ root, now: Date.now }),
