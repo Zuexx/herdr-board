@@ -31,3 +31,9 @@ const toCardTerminal = (raw) => {
 /** @param {string} cardId @param {unknown[]} rawTerminals */
 export const cardTerminals = (cardId, rawTerminals) =>
   rawTerminals.filter((raw) => isObject(raw) && isObject(raw.labels) && raw.labels.card === cardId).map(toCardTerminal);
+
+/** @param {string} address @param {unknown[]} rawTerminals @returns {CardTerminal | null} */
+export const findTerminal = (address, rawTerminals) => {
+  const raw = rawTerminals.find((candidate) => isObject(candidate) && candidate.address === address);
+  return raw === undefined ? null : toCardTerminal(raw);
+};

@@ -3,7 +3,7 @@ import { addCard, assertReady, branchFor, editCard, findCard, moveCard, normaliz
 import { BoardError } from "./core/errors.js";
 import { columnOf } from "./core/columns.js";
 import { claimStatus } from "./core/lease.js";
-import { cardTerminals } from "./core/terminals.js";
+import { cardTerminals, findTerminal } from "./core/terminals.js";
 import { parseBoard } from "./core/validate.js";
 import { CoreError } from "./node/core-client.mjs";
 import { unknownAgent } from "./node/programs.mjs";
@@ -193,18 +193,19 @@ export const start = async (deps, id, options = {}) => {
   const focus = options.focus ?? deps.actor === "user";
   const { card: claimed } = await claim(deps, id);
   const worktree = await step(id, "worktree", () => ensureWorktree(deps, claimed));
-  const alive = cardTerminals(id, await deps.app.terminals()).find((terminal) => terminal.alive);
+  const recorded = claimed.claim?.terminal ?? null;
+  const existing = recorded === null ? null : findTerminal(recorded, await deps.app.terminals());
+  const reused = existing?.alive === true;
   /** @type {{ tab: string, terminal: string }} */
   let opened;
-  if (alive) {
-    opened = { tab: alive.tab ?? "", terminal: alive.terminal };
+  if (existing !== null && reused) {
+    opened = { tab: existing.tab ?? "", terminal: existing.terminal };
   } else {
     const space = await step(id, "space", () => ensureSpace(deps, claimed.repo));
     const argv = await step(id, "tab", () => deps.programs.argv(claimed.agent));
     opened = await step(id, "tab", () =>
       deps.app.newTab({ name: claimed.title, space, folder: worktree, argv, task: firstMessage(claimed), focus }),
     );
-    await step(id, "label", () => deps.app.label(opened.terminal, { card: id }));
   }
   const card = await mutate(deps, (board) => {
     const current = findCard(board, id);
@@ -216,8 +217,9 @@ export const start = async (deps, id, options = {}) => {
     const updated = { ...current, claim: { ...current.claim, terminal: opened.terminal } };
     return { board: replaceCard(board, updated), result: updated };
   });
-  if (!alive) await deps.store.event({ kind: "start", card: id, by: deps.actor, terminal: opened.terminal, at: deps.now() });
-  return { card, worktree, tab: opened.tab, terminal: opened.terminal, reused: Boolean(alive) };
+  await step(id, "label", () => deps.app.label(opened.terminal, { card: id }));
+  if (!reused) await deps.store.event({ kind: "start", card: id, by: deps.actor, terminal: opened.terminal, at: deps.now() });
+  return { card, worktree, tab: opened.tab, terminal: opened.terminal, reused };
 };
 
 /** @param {Deps} deps @param {{ repo: string }} options */

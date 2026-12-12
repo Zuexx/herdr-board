@@ -92,6 +92,27 @@ test("卡片已有活著、帶 label 的 terminal：不再開 tab，只回報它
   assert.equal(doc.sets(), 0);
 });
 
+test("tab 開了但 label 前就失敗：重跑沿用 claim.terminal 那個 terminal、補 label", async () => {
+  const { deps, app, stored, labeled } = setup([card({})]);
+  app.failOn("label");
+  await assert.rejects(start(deps, "c7f"), failedAt("label"));
+  assert.equal(stored().cards[0]?.claim?.terminal, "t2");
+  const result = await start(deps, "c7f");
+  assert.equal(app.calls.filter(([name]) => name === "newTab").length, 1);
+  assert.deepEqual({ terminal: result.terminal, reused: result.reused }, { terminal: "t2", reused: true });
+  assert.equal(labeled().length, 1);
+});
+
+test("活著、帶同一個 card label 但不是 claim.terminal 的 terminal（舊卡留下的）：不沿用，開新 tab", async () => {
+  const terminals = [{ address: "t9", state: "live", status: { state: "idle" }, labels: { card: "c7f", "herdr.tab": "tb9" } }];
+  const mine = card({ branch: "feat/lint", claim: { by: "user", at: now - 1000, terminal: null } });
+  const { deps, app, stored } = setup([mine], { terminals, worktrees: [{ path: worktreePath, branch: "feat/lint" }], branches: ["feat/lint"] });
+  const result = await start(deps, "c7f");
+  assert.equal(app.calls.filter(([name]) => name === "newTab").length, 1);
+  assert.notEqual(result.terminal, "t9");
+  assert.equal(stored().cards[0]?.claim?.terminal, result.terminal);
+});
+
 test("agent 開工（有 HC_TERMINAL_ID）：focus false", async () => {
   const { deps, app } = setup([card({})], { actor: "t42" });
   await start(deps, "c7f");
@@ -112,6 +133,7 @@ for (const [step, target] of /** @type {const} */ ([
     await start(deps, "c7f");
     assert.equal(git.calls.filter(([name]) => name === "addWorktree").length, step === "worktree" ? 2 : 1);
     assert.equal(labeled().length, 1);
+    assert.equal(app.terminals.length, 1, "重跑不能再開第二個 agent tab");
     const terminal = /** @type {{ address: string }} */ (labeled()[0]).address;
     assert.equal(stored().cards[0]?.claim?.terminal, terminal);
   });
