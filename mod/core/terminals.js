@@ -37,3 +37,7 @@ export const findTerminal = (address, rawTerminals) => {
   const raw = rawTerminals.find((candidate) => isObject(candidate) && candidate.address === address);
   return raw === undefined ? null : toCardTerminal(raw);
 };
+
+/** @param {unknown[]} rawTerminals @returns {string[]} */
+export const labeledCardIds = (rawTerminals) =>
+  rawTerminals.flatMap((raw) => (isObject(raw) && isObject(raw.labels) && typeof raw.labels.card === "string" ? [raw.labels.card] : []));

@@ -97,3 +97,15 @@ test("archive：沒有要搬的就什麼都不寫", async () => {
   assert.deepEqual(await archive(deps), { archived: [] });
   assert.equal(doc.sets(), 0);
 });
+
+test("archive：archive doc 已有同 id 的另一張舊卡（created_at 不同）時照樣搬，不會兩邊都不見", async () => {
+  const { deps, doc, main, archived } = setup([card({ id: "abc", created_at: 200, branch: "feat/a", done_at: now - archiveAfterMs })]);
+  doc.put("herdr-board-archive", board([card({ id: "abc", created_at: 100, done_at: 1 })]));
+  const result = await archive(deps);
+  assert.deepEqual(result, { archived: ["abc"] });
+  assert.deepEqual(main().cards, []);
+  assert.deepEqual(
+    archived()?.cards.map((each) => each.created_at),
+    [100, 200],
+  );
+});

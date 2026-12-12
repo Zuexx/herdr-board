@@ -3,7 +3,7 @@ import { addCard, assertReady, branchFor, editCard, findCard, moveCard, normaliz
 import { BoardError } from "./core/errors.js";
 import { columnOf } from "./core/columns.js";
 import { claimStatus } from "./core/lease.js";
-import { cardTerminals, findTerminal } from "./core/terminals.js";
+import { cardTerminals, findTerminal, labeledCardIds } from "./core/terminals.js";
 import { parseBoard } from "./core/validate.js";
 import { CoreError } from "./node/core-client.mjs";
 import { unknownAgent } from "./node/programs.mjs";
@@ -107,8 +107,10 @@ const checkAgent = async (deps, agent) => {
 export const add = async (deps, input) => {
   await checkAgent(deps, input.agent);
   const repo = input.repo.trim() === "" ? input.repo : await resolveRepo(deps, input.repo);
+  const [archived, terminals] = await Promise.all([deps.doc.get(deps.names.archive), deps.app.terminals()]);
+  const reserved = [...parseBoard(archived.value).cards.map((card) => card.id), ...labeledCardIds(terminals)];
   return mutate(deps, (board) => {
-    const { board: next, card } = addCard(board, { ...input, repo }, { now: deps.now(), createdBy: deps.actor, random: deps.random });
+    const { board: next, card } = addCard(board, { ...input, repo }, { now: deps.now(), createdBy: deps.actor, random: deps.random, reserved });
     return { board: next, result: { card } };
   });
 };
@@ -299,8 +301,10 @@ export const archive = async (deps) => {
   await mutate(
     deps,
     (stored) => {
-      const present = new Set(stored.cards.map((card) => card.id));
-      const fresh = moving.filter((card) => !present.has(card.id));
+      /** @param {Card} card */
+      const identity = (card) => `${card.id}@${card.created_at}`;
+      const present = new Set(stored.cards.map(identity));
+      const fresh = moving.filter((card) => !present.has(identity(card)));
       return fresh.length === 0 ? { board: stored, result: null } : { board: { ...stored, cards: [...stored.cards, ...fresh] }, result: null };
     },
     { doc: deps.names.archive },

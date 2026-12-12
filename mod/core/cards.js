@@ -51,12 +51,12 @@ const newId = (random, taken) => {
 const nextOrder = (cards, state) =>
   cards.filter((card) => card.state === state).reduce((max, card) => Math.max(max, card.order + 1), 0);
 
-/** @param {Board} board @param {NewCard} input @param {{ now: number, createdBy: string, random: () => number }} context */
+/** @param {Board} board @param {NewCard} input @param {{ now: number, createdBy: string, random: () => number, reserved?: Iterable<string> }} context */
 export const addCard = (board, input, context) => {
   if (input.title.trim() === "") throw new BoardError("invalid_input", "卡片要有 title。");
   if (input.repo.trim() === "") throw new BoardError("invalid_input", "卡片要有 repo（本機 repo 路徑）。");
   const state = input.ready ? "ready" : "inbox";
-  const id = newId(context.random, new Set(board.cards.map((card) => card.id)));
+  const id = newId(context.random, new Set([...board.cards.map((card) => card.id), ...(context.reserved ?? [])]));
   /** @type {Card} */
   const card = {
     id,

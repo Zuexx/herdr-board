@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { add, edit, move, rm } from "../mod/commands.mjs";
 import { BoardError } from "../mod/core/errors.js";
-import { board, card, fakeDeps, fakeDoc, fakeGit, now } from "./fakes.mjs";
+import { board, card, fakeApp, fakeDeps, fakeDoc, fakeGit, now } from "./fakes.mjs";
 
 /** @import { Board, Card } from "../mod/core/types.js" */
 
@@ -91,4 +91,24 @@ test("rm：沒認領直接刪；已認領要 force", async () => {
 test("rm 找不到卡：not_found", async () => {
   const { deps } = setup([]);
   await assert.rejects(rm(deps, "zzz", {}), isCode("not_found"));
+});
+
+/** @param {number[]} values */
+const sequence = (values) => {
+  let index = 0;
+  return () => values[Math.min(index++, values.length - 1)] ?? 0;
+};
+
+test("add：新 id 避開 archive doc 裡的 id", async () => {
+  const { deps, doc } = setup([], { random: sequence([0.5, 0.1]) });
+  doc.put("herdr-board-archive", board([card({ id: "i00", done_at: 1 })]));
+  const { card: added } = await add(deps, { title: "x", repo: "D:\\repo" });
+  assert.notEqual(added.id, "i00");
+});
+
+test("add：新 id 避開還有 terminal 帶著 card label 的 id", async () => {
+  const app = fakeApp({ terminals: [{ address: "t9", state: "live", labels: { card: "i00" } }] });
+  const { deps } = setup([], { random: sequence([0.5, 0.1]), app: app.api });
+  const { card: added } = await add(deps, { title: "x", repo: "D:\\repo" });
+  assert.notEqual(added.id, "i00");
 });
