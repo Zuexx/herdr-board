@@ -47,6 +47,14 @@ test("add --repo 相對路徑從 cwd 算，也轉成 toplevel", async () => {
   assert.equal(added.repo, "D:\\work\\other!top");
 });
 
+test("add --repo：Mac 的 posix 路徑也從 cwd 算、轉成 toplevel，不換成反斜線", async () => {
+  const { deps } = setup([], { cwd: "/Users/z/repo/sub" });
+  assert.equal((await add(deps, { title: "x", repo: "." })).card.repo, "/Users/z/repo");
+  const git = fakeGit();
+  const other = setup([], { cwd: "/Users/z/work", git: { ...git.api, toplevel: async (path) => `${path}!top` } });
+  assert.equal((await add(other.deps, { title: "x", repo: "other" })).card.repo, "/Users/z/work/other!top");
+});
+
 test("add --agent 不在 programs.json：回錯並列出可用的 key", async () => {
   const { deps } = setup([]);
   await assert.rejects(

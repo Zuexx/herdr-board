@@ -1,9 +1,10 @@
 import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { localDataDir } from "../mod/node/data-dir.mjs";
 
-const hcPath = process.env.HC_BIN ?? join(process.env.LOCALAPPDATA ?? "", "Programs", "herdr-core", "hc.exe");
-const outDir = process.argv[2] ?? join(process.env.LOCALAPPDATA ?? ".", "herdr-board", "events");
+const hcPath = process.env.HC_BIN ?? (process.platform === "win32" ? join(process.env.LOCALAPPDATA ?? "", "Programs", "herdr-core", "hc.exe") : "hc");
+const outDir = process.argv[2] ?? join(localDataDir(), "events");
 const restartDelayMs = 5000;
 
 mkdirSync(outDir, { recursive: true });

@@ -152,6 +152,13 @@ test("normalizeRepo", () => {
   assert.equal(normalizeRepo("d:/Labs/ai-projects/"), "D:\\Labs\\ai-projects");
   assert.equal(normalizeRepo("D:\\"), "D:\\");
   assert.equal(normalizeRepo("C:/"), "C:\\");
+  assert.equal(normalizeRepo("\\\\server/share/"), "\\\\server\\share");
+});
+
+test("normalizeRepo：posix 路徑只去掉結尾斜線，不換成反斜線", () => {
+  assert.equal(normalizeRepo("/Users/z/ai-projects/"), "/Users/z/ai-projects");
+  assert.equal(normalizeRepo("/Users/z/ai-projects"), "/Users/z/ai-projects");
+  assert.equal(normalizeRepo("/"), "/");
 });
 
 test("slugify 只留 [a-z0-9-]，全被去掉時退回 id", () => {

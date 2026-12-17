@@ -23,14 +23,14 @@ test("parseInvocation：--doc 名稱要能接上 -archive 還在 32 字元內", 
 });
 
 test("placesFor：沒給 doc 用環境變數或預設；給了 doc，archive 和資料夾都跟著它", () => {
-  const base = join("C:", "L");
-  assert.deepEqual(placesFor({ LOCALAPPDATA: base }, null), {
+  const base = join("C:", "L", "herdr-board");
+  assert.deepEqual(placesFor(base, {}, null), {
     names: { board: "herdr-board", archive: "herdr-board-archive" },
-    root: join(base, "herdr-board"),
+    root: base,
   });
-  assert.deepEqual(placesFor({ LOCALAPPDATA: base, HERDR_BOARD_DOC: "x", HERDR_BOARD_ARCHIVE_DOC: "y" }, null).names, { board: "x", archive: "y" });
-  assert.deepEqual(placesFor({ LOCALAPPDATA: base, HERDR_BOARD_DOC: "x" }, "herdr-board-test-ui1"), {
+  assert.deepEqual(placesFor(base, { HERDR_BOARD_DOC: "x", HERDR_BOARD_ARCHIVE_DOC: "y" }, null).names, { board: "x", archive: "y" });
+  assert.deepEqual(placesFor(base, { HERDR_BOARD_DOC: "x" }, "herdr-board-test-ui1"), {
     names: { board: "herdr-board-test-ui1", archive: "herdr-board-test-ui1-archive" },
-    root: join(base, "herdr-board", "docs", "herdr-board-test-ui1"),
+    root: join(base, "docs", "herdr-board-test-ui1"),
   });
 });

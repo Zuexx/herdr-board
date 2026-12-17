@@ -14,9 +14,10 @@
 ## 預設
 | 項目 | 預設 |
 |---|---|
-| 平台 | Windows 的 herdr-app 0.1.21 以上、hc 0.1.23 以上、GitHub（`gh` 已登入） |
+| 平台 | Windows 和 Mac 的 herdr-app 0.1.21 以上、hc 0.1.23 以上、GitHub（`gh` 已登入）。Mac 支援 2026-12-17 加入 |
 | 資料 | 每台電腦一份 herdr-core doc：`herdr-board`（進行中與待辦）、`herdr-board-archive`（Done 超過 7 天） |
-| 備份 | 每次寫入後存 `%LOCALAPPDATA%\herdr-board\backup\YYYY-MM-DD.json`，留 30 天 |
+| 資料夾 | Windows：`%LOCALAPPDATA%\herdr-board`；Mac：`~/Library/Application Support/herdr-board`，有 `XDG_STATE_HOME` 就用 `$XDG_STATE_HOME/herdr-board`（`mod/node/data-dir.mjs`） |
+| 備份 | 每次寫入後存 `<資料夾>/backup/YYYY-MM-DD.json`，留 30 天 |
 | agent | `claude`（卡片可改成 `knownAgents()` 裡的其他 agent） |
 | 分支 | `feat/<slug>`，卡片可改成 `fix/<slug>` |
 | worktree | `<repo>/.claude/worktrees/<slug>`（Home 慣例，不用 herdr worktree mod 的位置） |
@@ -25,7 +26,7 @@
 | 安裝 | 複製到 `~/.config/herdr-app/mods/herdr-board/`；開發時 `tools/dev-sync.mjs` 監看並複製 |
 
 ## 不做（v1）
-- Mac、herdr CLI（TUI）。
+- herdr CLI（TUI）：沒有 mod。
 - GitLab、Azure DevOps：平台介面留位置（見「行為／平台」），不實作。
 - 從 GitHub issue 匯入、自動把 PLAN.md／HANDOFF.md 轉成卡。
 - 建 PR、改 PR、合併：交給 agent 和 `/ship`。
@@ -109,7 +110,7 @@ user 對這輪小樣不滿意（2026-12-12），實作畫面前要再出一輪�
 | 同時顧的 agent 數 | 同一時間 `working` 或 `blocked` 的 agent 數，每小時平均，取每天最高 | 比基準多 |
 | 開工到合併 | 認領時間 → PR `mergedAt` | 不比基準長 |
 | 重複認領、狀態不一致 | CLI 把每次認領和版本衝突寫進 events | 0 次 |
-| 兩台都能用 | 個人和公司 Windows 各跑一週 | 都能用 |
+| 兩台都能用 | 個人和公司電腦各跑一週（Windows 或 Mac） | 都能用 |
 | 持續用 | 連續兩週每天用 | 做不到就停 |
 
 ### 還沒驗證、等 user

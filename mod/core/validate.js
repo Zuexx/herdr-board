@@ -36,7 +36,7 @@ const cardFields = {
 
 /** @param {string} hint */
 const invalid = (hint) =>
-  new BoardError("invalid_board", `${hint}。看板 doc 不會自動修：用 \`hc connect\` 的 doc.get 看內容，或從 %LOCALAPPDATA%\\herdr-board\\backup 的備份還原。`);
+  new BoardError("invalid_board", `${hint}。看板 doc 不會自動修：用 \`hc connect\` 的 doc.get 看內容，或從 herdr-board 資料夾的 backup 還原（Windows：%LOCALAPPDATA%\\herdr-board\\backup；Mac：~/Library/Application Support/herdr-board/backup）。`);
 
 /** @param {unknown} value @returns {Board} */
 export const parseBoard = (value) => {

@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { pathFor } from "./node/paths.mjs";
 import { addCard, assertReady, branchFor, editCard, findCard, moveCard, normalizeRepo, removeCard, replaceCard, sameRepo } from "./core/cards.js";
 import { BoardError } from "./core/errors.js";
 import { columnOf } from "./core/columns.js";
@@ -115,7 +115,7 @@ export const claim = async (deps, id) => {
 };
 
 /** @param {Deps} deps @param {string} repo */
-const resolveRepo = (deps, repo) => deps.git.toplevel(resolve(deps.cwd, repo));
+const resolveRepo = (deps, repo) => deps.git.toplevel(pathFor(deps.cwd).resolve(deps.cwd, repo));
 
 /** @param {Deps} deps @param {string | undefined} agent */
 const checkAgent = async (deps, agent) => {
@@ -167,7 +167,7 @@ export const rm = (deps, id, options) =>
 export const firstMessage = (card) => `${card.task}\n\n卡片 ${card.id}，分支 ${card.branch}；做完用 /ship 開 PR。`;
 
 /** @param {string} repo @param {string} branch */
-export const worktreePathFor = (repo, branch) => join(repo, ".claude", "worktrees", branch.replaceAll("/", "-"));
+export const worktreePathFor = (repo, branch) => pathFor(repo).join(repo, ".claude", "worktrees", branch.replaceAll("/", "-"));
 
 /**
  * @template T

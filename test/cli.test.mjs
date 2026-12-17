@@ -72,7 +72,23 @@ test("readPrograms：讀 run，列出 key，不認識的 agent 回錯", async ()
     await assert.rejects(programs.argv("gpt"), isCode("unknown_agent"));
     writeFileSync(file, JSON.stringify({ programs: { claude: { run: "cswitch" } } }));
     await assert.rejects(readPrograms(file).keys(), isCode("invalid_programs"));
-    await assert.rejects(readPrograms(join(dir, "missing.json")).keys(), isCode("invalid_programs"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("readPrograms：跟 herdr-app 一樣，programs.json 只覆蓋內建的 claude；沒有檔案、沒有 run 的項目都照內建", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "herdr-board-programs-"));
+  try {
+    const missing = readPrograms(join(dir, "missing.json"));
+    assert.deepEqual(await missing.keys(), ["claude"]);
+    assert.deepEqual(await missing.argv("claude"), ["claude"]);
+    const file = join(dir, "programs.json");
+    writeFileSync(file, JSON.stringify({ programs: { lazygit: { name: "Git", tile: "#f05032" }, "claude-alt": { run: ["alt"] } } }));
+    assert.deepEqual(await readPrograms(file).keys(), ["claude", "claude-alt"]);
+    assert.deepEqual(await readPrograms(file).argv("claude"), ["claude"]);
+    writeFileSync(file, "{ not json");
+    await assert.rejects(readPrograms(file).keys(), isCode("invalid_programs"));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -154,7 +154,7 @@ export const fakeGit = (options = {}) => {
   let fail = options.failOn ?? null;
   /** @type {Deps["git"]} */
   const api = {
-    toplevel: async (cwd) => cwd.replace(/\\sub$/, ""),
+    toplevel: async (cwd) => cwd.replace(/[\\/]sub$/, ""),
     worktrees: async () => structuredClone(worktrees),
     branchExists: async (_repo, branch) => branches.has(branch),
     defaultBase: async () => "origin/main",

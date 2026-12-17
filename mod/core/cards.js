@@ -10,10 +10,19 @@ const maxIdAttempts = 1000;
 export const emptyBoard = () => ({ schema: 1, cards: [] });
 
 /** @param {string} path */
-export const normalizeRepo = (path) => {
+export const isWindowsPath = (path) => /^[A-Za-z]:|^[\\/]{2}[^\\/]/.test(path);
+
+/** @param {string} path */
+const normalizeWindows = (path) => {
   const backslashed = path.replace(/\//g, "\\").replace(/^([a-z]):/, (_, drive) => `${drive.toUpperCase()}:`);
   return /^[A-Z]:\\$/.test(backslashed) ? backslashed : backslashed.replace(/\\+$/, "");
 };
+
+/** @param {string} path */
+const normalizePosix = (path) => (/^\/+$/.test(path) ? "/" : path.replace(/\/+$/, ""));
+
+/** @param {string} path */
+export const normalizeRepo = (path) => (isWindowsPath(path) ? normalizeWindows(path) : normalizePosix(path));
 
 /** @param {string} a @param {string} b */
 export const sameRepo = (a, b) => normalizeRepo(a).toLowerCase() === normalizeRepo(b).toLowerCase();
