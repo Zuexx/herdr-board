@@ -1,9 +1,11 @@
 # herdr-board 計畫
 
-agent first 的看板，做成 herdr-app 的 mod。先支援 Windows 的 herdr-app ＋ GitHub，拿 ai-projects（Home 和底下的 repo）自己的工作試用。
+agent first 的看板，做成 herdr-app 的 mod。支援 Windows 和 Mac 的 herdr-app ＋ GitHub，拿 ai-projects（Home 和底下的 repo）自己的工作試用。
 
 ## 平台與指令
-- 只支援 Windows 的 herdr-app（個人電腦和公司電腦）。Mac 先不做：user 的 Mac 只能跑 herdr CLI（TUI），沒有 mod。
+- Windows 和 Mac 的 herdr-app（2026-12-17 加 Mac；Intel Mac 沒有官方版，user 從原始碼自己編）。herdr CLI（TUI）不做：沒有 mod。
+- 路徑照形狀處理，不看執行的平台：有磁碟代號或 `\\` 開頭的是 Windows 路徑，其他是 posix（`normalizeRepo`、`mod/node/paths.mjs`）。測試的 Windows 路徑在 Mac 上也算得對。
+- 資料夾：`mod/node/data-dir.mjs` 的 `dataDir`。Windows `%LOCALAPPDATA%\herdr-board`；Mac `~/Library/Application Support/herdr-board`（有 `XDG_STATE_HOME` 就用它）。
 - 開發時用的版本：herdr-app 0.1.21、hc 0.1.23（2026-12-12）。API 會變，以本機 `~/.config/herdr-app/` 的 `AGENTS.md`、`herdr.d.ts`、`gpui-kit.d.ts` 為準（app 每次啟動會重寫，跟安裝的版本一致）。
 - 指令清單：`herdr-app commands`、`hc schema`（OpenRPC）、`herdr-app --skill`、`hc --skill`。驗 mod：`herdr-app check <mod 資料夾>`；截圖：`herdr-app shot <檔案>`。
 - node 已安裝（v25）。
@@ -13,7 +15,7 @@ agent first 的看板，做成 herdr-app 的 mod。先支援 Windows 的 herdr-a
 ## CLI 與工具
 - `node mod/board.mjs show [--json] | add | edit | move | rm | start | next | archive`：用法見計畫「CLI 的對外介面」。實測時設 `HERDR_BOARD_DOC=herdr-board-test-<短碼>`，不要碰真的 `herdr-board` doc。
 - `node tools/install.mjs`：把 `mod/` 裝到 `~/.config/herdr-app/mods/herdr-board/`。`node tools/dev-sync.mjs`：先裝一次再監看 `mod/`。
-- `node tools/metrics.mjs [--from YYYY-MM-DD] [--to ...] [--tz Asia/Taipei] [--json]`：從 `%LOCALAPPDATA%\herdr-board\events\` 算規格的四個數字。
+- `node tools/metrics.mjs [--from YYYY-MM-DD] [--to ...] [--tz Asia/Taipei] [--json]`：從 `<資料夾>/events/` 算規格的四個數字。
 
 ## 三層
 | 層 | 內容 | 綁在哪裡 |
@@ -23,7 +25,7 @@ agent first 的看板，做成 herdr-app 的 mod。先支援 Windows 的 herdr-a
 | 邏輯與平台 | 卡片狀態規則（純 JS，node 可測）；用分支查 PR（`gh`） | 不綁 herdr |
 
 ## 工具
-- `tools/record-events.mjs`：把 `hc events --json` 逐行加上收到時間，寫到 `%LOCALAPPDATA%\herdr-board\events\YYYY-MM-DD.jsonl`（資料不進 repo）。用來量「用看板之前」的基準。沒有測試：它是暫時的量測工具，規格定了之後若要留著，再補測試。
+- `tools/record-events.mjs`：把 `hc events --json` 逐行加上收到時間，寫到 `<資料夾>/events/YYYY-MM-DD.jsonl`（資料不進 repo）。用來量「用看板之前」的基準。沒有測試：它是暫時的量測工具，規格定了之後若要留著，再補測試。
   - 啟動：`hc run --bg --no-parent --no-notify --outlive-parent --name board-events --label herdr-board=recorder --cwd <本 repo> -- node tools/record-events.mjs`
   - 檢查：`hc get board-events`；停止：`hc kill board-events`。
 
