@@ -83,7 +83,7 @@ export const claim = async (deps, id) => {
       const now = deps.now();
       const status = claimStatus(card, cardTerminals(id, terminals), now);
       if (card.claim && (status === "held" || status === "grace")) {
-        if (card.claim.by === deps.actor) return { board, result: { card, reused: true } };
+        if (card.claim.by === deps.actor) return { board, result: { card, claimedAt: /** @type {number | null} */ (null) } };
         throw new BoardError(
           "already_claimed",
           `卡片 ${id} 已經被 ${card.claim.by} 領走（${new Date(card.claim.at).toISOString()}），它的 terminal 還在或剛消失不到 10 分鐘。`,
@@ -102,10 +102,10 @@ export const claim = async (deps, id) => {
       assertReady(card);
       /** @type {Card} */
       const claimed = { ...card, branch: card.branch ?? (await freshBranch(card, branchFor(board, card))), claim: { by: deps.actor, at: now, terminal: null } };
-      return { board: replaceCard(board, claimed), result: { card: claimed, reused: false } };
+      return { board: replaceCard(board, claimed), result: { card: claimed, claimedAt: now } };
     });
-    if (!outcome.reused) await deps.store.event({ kind: "claim", card: id, by: deps.actor, at: outcome.card.claim?.at });
-    return outcome;
+    if (outcome.claimedAt !== null) await deps.store.event({ kind: "claim", card: id, by: deps.actor, at: outcome.claimedAt });
+    return { card: outcome.card, reused: outcome.claimedAt === null };
   } catch (error) {
     if (error instanceof BoardError && error.code === "already_claimed") {
       await deps.store.event({ kind: "claim_rejected", card: id, by: deps.actor, holder: error.details.by, at: deps.now() });

@@ -16,6 +16,7 @@ agent first 的看板，做成 herdr-app 的 mod。支援 Windows 和 Mac 的 he
 - `node mod/board.mjs show [--json] | add | edit | move | rm | start | next | archive`：用法見計畫「CLI 的對外介面」。實測時設 `HERDR_BOARD_DOC=herdr-board-test-<短碼>`，不要碰真的 `herdr-board` doc。
 - `node tools/install.mjs`：把 `mod/` 裝到 `~/.config/herdr-app/mods/herdr-board/`。`node tools/dev-sync.mjs`：先裝一次再監看 `mod/`。
 - `node tools/metrics.mjs [--from YYYY-MM-DD] [--to ...] [--tz Asia/Taipei] [--json]`：從 `<資料夾>/events/` 算規格的四個數字。
+- 看板事件（`board-YYYY-MM-DD.jsonl`）每行一定有 `kind` 字串和 `at` 數字：`store.event` 的參數型別是 `StoreEvent`（`mod/node/deps.d.ts`），少了 `at` 時 `tsc` 會擋；`metrics.mjs` 讀到缺欄位的行會整份停掉。
 
 ## 三層
 | 層 | 內容 | 綁在哪裡 |

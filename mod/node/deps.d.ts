@@ -52,9 +52,15 @@ export interface Programs {
   argv(agent: string): Promise<string[]>;
 }
 
+export interface StoreEvent {
+  kind: string;
+  at: number;
+  [field: string]: unknown;
+}
+
 export interface Store {
   backupDir: string;
-  event(record: Record<string, unknown>): Promise<void>;
+  event(record: StoreEvent): Promise<void>;
   backup(board: Board): Promise<void>;
 }
 

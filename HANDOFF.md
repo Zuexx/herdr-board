@@ -1,27 +1,33 @@
 # herdr-board 交接
 
 ## 下一個 session（2026-12-17，模型：opus）
-- 目標：第 12 單位，讓 Home 的 lint 也管 herdr-board（`no-comments`、`no-any`）。這是 Home 的 PR，不是 herdr-board 的。
+- 目標：讓 `claim` 事件一定寫入 `at`，避免 `tools/metrics.mjs` 讀到缺 `at` 的行就整份報告停掉。小修，herdr-board 開 `fix/claim-event-at`。
 - 現況：
-  - herdr-board 的 main 是 `50099fa`：PR #4（Mac 支援）2026-12-17 已合併，CI 的 windows-latest、macos-latest 都綠；`npm run check` 在 Mac 上 195 個測試全過。
-  - herdr-board 有沒提交的改動：這份 HANDOFF.md，以及 `docs/plans/2026-12-12-board.md` 資料形狀裡 `repo` 的註記（改成「Windows 路徑換成反斜線，posix 不動」）。下一個 session 開分支時順便提交。
-  - Mac 支援做了什麼，見 `herdr-board/docs/plans/2026-12-12-board.md` 的「Mac 支援改的事」：路徑照形狀處理（`mod/node/paths.mjs`、`normalizeRepo`）；資料夾用 `mod/node/data-dir.mjs`（Mac 是 `~/Library/Application Support/herdr-board`）；`programs.json` 疊在內建的 `claude: ["claude"]` 上。
-  - Mac 實機驗過：install、`herdr-app check`、B 側欄、用 CLI 開工（worktree、space、tab、label 都對）、Needs human 欄、A 整頁。herdr-app 在 Mac 把 argv 包成 `zsh -lic`，`claude` shell 函式實際跑成 `/Users/zuexx/go/bin/cswitch run --`（`hc get <terminal>` 的 `foreground.argv` 看得到）。
-  - mod 已裝在這台 Mac 的 `~/.config/herdr-app/mods/herdr-board/`；`~/.config/herdr-app/layouts/herdr-board.json` 留著（指向測試 doc，目前版面是 `main`）。
+  - herdr-board main `31fd7a2`：#5（接上 Home 的 niwa lint）已合併，CI windows／macos 都綠。`npm run typecheck`、`npm run lint`、`npm test`（196）本機過；`npm run types:check` 在這台 Mac 失敗，是本機 herdr-app 的 `herdr.d.ts` 比 `types/` 新（main 也一樣，CI 沒 herdr-app 會 skip），要不要更新快照見「注意」。
+  - Home main `76b3d08`：niwa#34 合併，`lint/sync.ts` 分 tauri／scripts 兩套（`REPO_KITS`、`KITS`），herdr-board 用 scripts。kumiko#55、tauri-template#31、contact-sheet#64 同步 PR 已合。Home `pnpm check` 過（node:test 410、vitest 41、`--check` 四個 repo 都一致）。
+  - 計畫 `docs/plans/2026-12-12-board.md` 的 12 個單位全部做完。
+  - 沒提交的改動：只有這份 HANDOFF.md，開分支時一起提交。
 - 下一步：
-  1. 照 `herdr-board/docs/plans/2026-12-12-board.md` 的「12. 接 Home 的 lint」：在 Home 開 worktree `.claude/worktrees/lint-herdr-board`、分支 `feat/lint-herdr-board`，讀 `lint/sync.ts` 的 `SYNCED_REPOS`。
-  2. 讓 sync 支援「只同步部分規則」：herdr-board 只要 `no-comments`、`no-any`，範圍 `mod/`、`tools/`、`test/`；npm，沒有 `src/`、沒有 Rust。JSDoc 只寫型別標籤（`@param`、`@type`、`@typedef`、`@import`）要允許。先寫會失敗的測試。
-  3. 在 herdr-board 跑一次，有違規就在 herdr-board 另開 PR 修（例如 `docs/plans` 的資料形狀程式碼區塊不算，只管 `.js`／`.mjs`）。
-  4. CI 綠就合（`gh pr merge <n> --merge --repo Zuexx/niwa` 單獨一條），PLAN.md 記一行，`/next-session`。
-- 已定案（user 2026-12-17，不要再問）：加 Mac 支援（已合）。Mac 的資料夾是 `~/Library/Application Support/herdr-board`（有 `XDG_STATE_HOME` 就用它）。`programs.json` 沒有檔案或項目沒有 `run` 時，照 herdr-app 的規則用內建 `claude`；不認識的 agent key 仍然失敗。
+  1. 問題：#5 讓 `parseLines` 每行驗必要欄位（`isBoardEvent` 要 `kind` 字串、`at` 數字），缺了就丟「檔名:行號 少了必要欄位」。`mod/commands.mjs:107` 記 `claim` 事件用 `at: outcome.card.claim?.at`，型別上可能是 undefined，`JSON.stringify` 會丟掉這個欄位。
+  2. 修法（先寫會失敗的測試）：從結構讓 `at` 一定有，例如 `deps.store.event` 的參數型別要求 `at: number`（`mod/node/deps.d.ts`），`claim` 那行改用認領時的 `now`。`tsc` 應該要擋得住 `claim?.at`。
+  3. `npm run check`、CI 綠就合（`gh pr merge <n> --merge --delete-branch --repo Zuexx/herdr-board` 單獨一條），PLAN.md 記一行。
+  4. 之後沒有計畫中的單位了：等 user 的公司 Windows 測試結果，或 user 給新方向。
+- 已定案（user 2026-12-17，不要再問）：Mac 支援（已合）；Mac 資料夾 `~/Library/Application Support/herdr-board`（有 `XDG_STATE_HOME` 就用它）；`programs.json` 沒有檔案或項目沒有 `run` 時用內建 `claude`，不認識的 agent key 仍然失敗。
+- 已定案（這次，技術決定）：herdr-board 用 TypeScript 7，typescript-eslint 裝不起來，所以 lint 只用 ESLint 內建 parser 查 `.js`／`.mjs`，`.d.ts` 不查。只有型別標籤的 JSDoc 允許（Home `lint/niwa/rules/jsdoc-types.ts`），JSDoc 的 `{any}`、`{*}` 算 any。lint 規則要改就在 Home 改，再 `node lint/sync.ts herdr-board`。
 - 注意：
-  - 合併疊在一起的 PR 時，不要對 base 分支用 `--delete-branch`（GitHub 會關掉下一個 PR）。
-  - zsh 裡 `$var:r` 會被當成修飾字，git refspec 寫 `"${sha}:refs/heads/..."`。
-  - 還沒實機驗：Review、Done 兩欄（要有 GitHub PR 的 repo）；「開工」按鈕本身沒有真的點，是用 mod 相同的指令跑 CLI。
-  - 量測基準的 events 在 Windows 那台的 `%LOCALAPPDATA%\herdr-board\events\`，這台 Mac 沒有。
+  - 驗證 metrics 時，在 Windows 那台對一週的真資料跑 `node tools/metrics.mjs`，確認讀得過（hc 的行由 `tools/record-events.mjs` 寫，一定有 `received_at`、`kind`）。
+  - `types:check` 失敗：跑 `node tools/sync-types.mjs` 會更新 `types/`，可能要跟著改型別錯誤；這是另一件事，要做就另開分支。
+  - 合併疊在一起的 PR 時，不要對 base 分支用 `--delete-branch`。
+  - 還沒實機驗：Review、Done 兩欄；「開工」按鈕本身。
 - 等 user：
   - 公司 Windows 小測試（下面 2026-12-12 段落的六項）。
-  - 要不要在 Mac 也寫 `~/.config/herdr-app/programs.json`（`{"programs":{"claude":{"run":["cswitch","run","--"]}}}`），把 cswitch 寫明，不靠 shell 函式。現在不寫也能用。
+  - 要不要在 Mac 寫 `~/.config/herdr-app/programs.json`（`{"programs":{"claude":{"run":["cswitch","run","--"]}}}`）。
+
+## 2026-12-17 Mac 支援合併後的狀態（保留背景）
+- Mac 支援做了什麼，見 `docs/plans/2026-12-12-board.md` 的「Mac 支援改的事」。
+- Mac 實機驗過：install、`herdr-app check`、B 側欄、用 CLI 開工、Needs human 欄、A 整頁。herdr-app 在 Mac 把 argv 包成 `zsh -lic`，`claude` shell 函式實際跑成 `/Users/zuexx/go/bin/cswitch run --`。
+- mod 裝在這台 Mac 的 `~/.config/herdr-app/mods/herdr-board/`；`~/.config/herdr-app/layouts/herdr-board.json` 留著（指向測試 doc）。
+- 量測基準的 events 在 Windows 那台的 `%LOCALAPPDATA%\herdr-board\events\`，這台 Mac 沒有。
 
 ## 2026-12-12 開工時的交接（規格前，已過時）
 - 目標：做一個 agent first 的看板，形式是 herdr-app 的 mod。先支援 Windows 的 herdr-app ＋ GitHub，拿 ai-projects（Home 和底下的 repo）自己的工作來試。這個 session 要跑 `/grill-me`，產出規格 `herdr-board/docs/specs/2026-12-12-board-design.md`，user 確認後才往下。
