@@ -49,11 +49,11 @@ test("event：依 UTC 日期分檔，一行一筆", async () => {
   await inTemp(async (root) => {
     let now = Date.parse("2026-12-12T23:59:59Z");
     const store = fileStore({ root, now: () => now });
-    await store.event({ kind: "claim", card: "aaa" });
+    await store.event({ kind: "claim", card: "aaa", at: 1 });
     now += 2000;
-    await store.event({ kind: "conflict" });
+    await store.event({ kind: "conflict", at: 2 });
     assert.deepEqual(readdirSync(join(root, "events")).sort(), ["board-2026-12-12.jsonl", "board-2026-12-13.jsonl"]);
     const first = JSON.parse(readFileSync(join(root, "events", "board-2026-12-12.jsonl"), "utf8"));
-    assert.deepEqual(first, { received_at: "2026-12-12T23:59:59.000Z", kind: "claim", card: "aaa" });
+    assert.deepEqual(first, { received_at: "2026-12-12T23:59:59.000Z", kind: "claim", card: "aaa", at: 1 });
   });
 });
