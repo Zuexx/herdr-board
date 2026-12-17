@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { localDataDir } from "../mod/node/data-dir.mjs";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
@@ -241,7 +242,7 @@ export const main = (argv, env) => {
     options: { from: { type: "string" }, to: { type: "string" }, dir: { type: "string" }, tz: { type: "string" }, json: { type: "boolean", default: false } },
     strict: true,
   });
-  const directory = values.dir ?? join(env.LOCALAPPDATA ?? ".", "herdr-board", "events");
+  const directory = values.dir ?? join(localDataDir(env), "events");
   const metrics = computeMetrics({ ...readDirectory(directory), timeZone: values.tz, from: values.from, to: values.to });
   return values.json ? JSON.stringify(metrics, null, 2) : formatMetrics(metrics);
 };

@@ -1,5 +1,5 @@
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { localDataDir } from "./node/data-dir.mjs";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { add, archive, edit, move, next, rm, show, start } from "./commands.mjs";
@@ -205,9 +205,8 @@ export const parseInvocation = (argv) => {
   return { doc, command: parseCommand(argv.slice(2)) };
 };
 
-/** @param {Record<string, string | undefined>} env @param {string | null} doc */
-export const placesFor = (env, doc) => {
-  const base = join(env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "herdr-board");
+/** @param {string} base @param {Record<string, string | undefined>} env @param {string | null} doc */
+export const placesFor = (base, env, doc) => {
   if (doc !== null) return { names: { board: doc, archive: `${doc}-archive` }, root: join(base, "docs", doc) };
   return { names: { board: env.HERDR_BOARD_DOC ?? "herdr-board", archive: env.HERDR_BOARD_ARCHIVE_DOC ?? "herdr-board-archive" }, root: base };
 };
@@ -215,7 +214,7 @@ export const placesFor = (env, doc) => {
 /** @param {Record<string, string | undefined>} env @param {string} cwd @param {string | null} doc */
 const realDeps = (env, cwd, doc) => {
   const client = connectCore({ command: env.HC_BIN ?? "hc" });
-  const { names, root } = placesFor(env, doc);
+  const { names, root } = placesFor(localDataDir(env), env, doc);
   /** @type {Deps} */
   const deps = {
     doc: coreDoc(client),
