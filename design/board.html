@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>herdr-board 小樣</title>
+<style>
+:root{
+  --canvas:#0b0b0d; --chrome:#121214; --surface:#17171a; --raised:#1e1e22; --hover:#25252a;
+  --border:#2a2a30; --fg:#e4e4e7; --muted:#9b9ba3; --dim:#6b6b73;
+  --working:#e5c07b; --blocked:#e06c75; --done:#98c379; --idle:#6b6b73; --accent:#d97757; --link:#61afef;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#050506;color:var(--fg);font:14px/1.45 "Inter","Segoe UI",system-ui,sans-serif;padding:24px 16px 64px}
+h1{font-size:20px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 24px;max-width:860px}
+section{margin:0 auto 48px;max-width:1280px}
+section h2{font-size:16px;margin:0 0 4px}
+section .why{color:var(--muted);margin:0 0 12px;max-width:900px}
+.win{background:var(--canvas);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:flex;height:560px}
+.side{width:260px;flex:none;background:var(--chrome);border-right:1px solid var(--border);display:flex;flex-direction:column;font-size:13px}
+.side .search{margin:10px;padding:6px 10px;border-radius:6px;background:var(--surface);color:var(--dim)}
+.grp{padding:6px 14px 2px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.grp.hot{color:var(--blocked)} .grp.warm{color:var(--working)}
+.row{margin:1px 8px;padding:5px 8px;border-radius:6px;display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
+.row:hover{background:var(--hover)} .row.sel{background:var(--raised)}
+.row .t{overflow:hidden;text-overflow:ellipsis;flex:1}
+.row .m{color:var(--dim);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.ring{width:10px;height:10px;border-radius:50%;border:2px solid var(--working);border-right-color:transparent;flex:none;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.d-blocked{background:var(--blocked)} .d-done{background:var(--done)} .d-idle{border:1.5px solid var(--idle);background:none} .d-ready{background:var(--link)} .d-inbox{background:var(--dim)}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.tabs{height:38px;display:flex;align-items:center;gap:4px;padding:0 10px;border-bottom:1px solid var(--border);background:var(--chrome);font-size:13px}
+.tab{padding:5px 12px;border-radius:6px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.tab.on{background:var(--raised);color:var(--fg)}
+.term{flex:1;padding:12px 16px;font:12px/1.6 var(--mono);color:#abb2bf;overflow:hidden}
+.term .p{color:var(--done)}
+.badge{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--raised);color:var(--muted);font-family:var(--mono)}
+.b-red{color:var(--blocked);background:#e06c751a} .b-green{color:var(--done);background:#98c3791a} .b-yel{color:var(--working);background:#e5c07b1a} .b-blue{color:var(--link);background:#61afef1a}
+.btn{font-size:12px;padding:3px 10px;border-radius:5px;background:var(--fg);color:#111;font-weight:600}
+.btn.ghost{background:none;color:var(--muted);border:1px solid var(--border);font-weight:400}
+
+/* A：整頁看板 */
+.kanban{flex:1;display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;padding:12px;overflow-x:auto}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.col h3{margin:0;font-size:12px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;padding:2px 4px}
+.col.hot h3{color:var(--blocked)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+.card.hot{border-color:#e06c7566}
+.card .ti{font-size:13px;font-weight:500}
+.card .meta{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:11.5px;flex-wrap:wrap}
+.add{color:var(--dim);font-size:12px;padding:6px 8px;border:1px dashed var(--border);border-radius:8px}
+.card.sel{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg) inset}
+.board-split{flex:1;display:flex;min-height:0}
+.board-split .kanban{grid-template-columns:repeat(6,minmax(138px,1fr))}
+.detail{width:320px;flex:none;border-left:1px solid var(--border);background:var(--chrome);display:flex;flex-direction:column;font-size:13px;overflow:hidden}
+.detail .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:12px 14px 8px}
+.detail .dh .ti{font-size:15px;font-weight:600}
+.detail .x{color:var(--dim)}
+.detail dl{margin:0;padding:4px 14px;display:grid;grid-template-columns:64px 1fr;gap:6px 10px;font-size:12.5px}
+.detail dt{color:var(--dim)} .detail dd{margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.detail .mono{font-family:var(--mono);font-size:12px}
+.detail h4{margin:10px 14px 4px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.detail .body{margin:0 14px;color:var(--fg);font-size:12.5px;white-space:pre-line}
+.detail .last{margin:0 14px;padding:6px 8px;border-left:2px solid var(--blocked);color:var(--muted);font-size:12px;font-family:var(--mono)}
+.detail .acts{margin-top:auto;padding:10px 14px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap}
+
+/* B：側欄 */
+.side.b .divider{height:1px;background:var(--border);margin:8px 0}
+.reply{margin:2px 8px 6px 26px;padding:6px 8px;border-left:2px solid var(--blocked);color:var(--muted);font-size:12px;white-space:normal}
+
+/* C：右側窗格 */
+.split{flex:1;display:flex;min-height:0}
+.pane-board{width:340px;flex:none;border-left:1px solid var(--border);background:var(--chrome);display:flex;flex-direction:column}
+.pane-head{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--muted)}
+.pane-body{padding:8px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.lane{font-size:11.5px;color:var(--muted);padding:6px 4px 2px;display:flex;justify-content:space-between}
+.lane.hot{color:var(--blocked)}
+
+.pick{margin-top:10px;color:var(--muted);font-size:13px}
+.pick b{color:var(--fg)}
+.note{max-width:1280px;margin:0 auto;color:var(--muted);border-top:1px solid var(--border);padding-top:16px}
+@media (max-width:760px){.side{display:none}.win{height:auto;min-height:520px}}
+</style>
+</head>
+<body>
+<section>
+<h1>herdr-board 畫面小樣</h1>
+<p class="lead">三個選項，資料一樣：ai-projects 底下 7 張卡。顏色照 herdr 的 status：黃圈 working、紅 blocked（等你回）、綠 done（做完等你看）、空心 idle、藍 Ready。gpui 畫得出來的東西才放進來（沒有拖曳以外的花樣、動畫只用原生 spin）。</p>
+</section>
+
+<!-- A -->
+<section>
+<h2>A｜整頁看板（一個 tab）</h2>
+<p class="why">六欄橫排，從命令面板或快捷鍵開成一個 tab，跟 terminal 分頁並列。規劃待辦時最清楚；但做事時要切過去才看得到誰卡住。<br>點卡片在右邊開詳情（再點一次或按 Esc 收起），不離開看板；圖上選的是 vidyze 匯入流程。</p>
+<div class="win">
+  <div class="side">
+    <div class="search">Search or run　Ctrl⇧P</div>
+    <div class="grp">Spaces</div>
+    <div class="row sel"><span class="dot" style="background:var(--working)"></span><span class="t">ai-projects</span></div>
+    <div class="row"><span class="dot" style="background:var(--idle)"></span><span class="t">kumiko</span></div>
+  </div>
+  <div class="main">
+    <div class="tabs"><span class="tab">herdr-board 規格 <span class="ring"></span></span><span class="tab on">▦ Board</span><span class="tab">+</span></div>
+    <div class="board-split">
+    <div class="kanban">
+      <div class="col"><h3>Inbox <span>2</span></h3>
+        <div class="card"><div class="ti">Underline 路線匯出 GPX</div><div class="meta">underline-tokyo · user</div></div>
+        <div class="card"><div class="ti">video-kit 字幕字距</div><div class="meta">video-kit · t4a 建的</div></div>
+        <div class="add">＋ 快速新增</div>
+      </div>
+      <div class="col"><h3>Ready <span>1</span></h3>
+        <div class="card"><div class="ti">kumiko 提交圖搜尋</div><div class="meta">kumiko · claude</div><div class="meta"><span class="btn">開工</span></div></div>
+      </div>
+      <div class="col"><h3>Running <span>2</span></h3>
+        <div class="card"><div class="ti">herdr-board 規格</div><div class="meta"><span class="ring"></span> working 12m · docs/board-design</div></div>
+        <div class="card"><div class="ti">contact-sheet 相簿排序</div><div class="meta"><span class="dot d-idle"></span> idle 15m · feat/album-sort</div></div>
+      </div>
+      <div class="col hot"><h3>Needs human <span>2</span></h3>
+        <div class="card hot sel"><div class="ti">vidyze 匯入流程</div><div class="meta"><span class="dot d-blocked"></span> 等你回 4m</div><div class="meta">「要刪掉舊的 cache 嗎？」</div></div>
+        <div class="card"><div class="ti">agent-bridge 帳號清單</div><div class="meta"><span class="dot d-done"></span> 做完 9m，看結果</div></div>
+      </div>
+      <div class="col"><h3>Review <span>1</span></h3>
+        <div class="card"><div class="ti">kumiko 分支保護提示</div><div class="meta"><span class="badge b-blue">#31</span><span class="badge b-yel">CI 跑中</span></div></div>
+      </div>
+      <div class="col"><h3>Done <span>1</span></h3>
+        <div class="card"><div class="ti">niwa lint .mjs</div><div class="meta"><span class="badge b-green">#26 merged</span></div></div>
+      </div>
+    </div>
+    <aside class="detail">
+      <div class="dh"><div><div class="ti">vidyze 匯入流程</div><div class="meta" style="color:var(--dim);font-size:12px">vidyze · c7f · user 建的</div></div><span class="x">✕</span></div>
+      <dl>
+        <dt>欄</dt><dd><span class="dot d-blocked"></span> Needs human · 等你回 4m</dd>
+        <dt>agent</dt><dd>claude · 領了 38m（租約到 14:12）</dd>
+        <dt>分支</dt><dd class="mono">feat/import-flow</dd>
+        <dt>worktree</dt><dd class="mono">vidyze/.claude/worktrees/import-flow</dd>
+        <dt>PR</dt><dd style="color:var(--dim)">還沒開</dd>
+      </dl>
+      <h4>說明</h4>
+      <p class="body">拖檔案進來就開始分析；
+同一支影片第二次匯入要沿用上次的 cache。</p>
+      <h4>agent 最後一句</h4>
+      <p class="last">要刪掉舊的 cache 嗎？舊格式跟新的不相容。</p>
+      <div class="acts"><span class="btn">到它的 terminal</span><span class="btn ghost">編輯</span><span class="btn ghost">移到…</span><span class="btn ghost">封存</span></div>
+    </aside>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- B -->
+<section>
+<h2>B｜左側欄（取代 Agents 區塊）</h2>
+<p class="why">看板就是現在左下的 Agents 清單升級版：照欄分組、Needs human 永遠在最上面，blocked 的卡直接顯示 agent 最後一句問題。Inbox、Done 預設收起。一直看得到，不用切 tab；缺點是寬度窄，規劃很多待辦時擠。</p>
+<div class="win">
+  <div class="side b">
+    <div class="search">Search or run　Ctrl⇧P</div>
+    <div class="grp">Spaces <span>＋</span></div>
+    <div class="row sel"><span class="dot" style="background:var(--working)"></span><span class="t">ai-projects</span></div>
+    <div class="row"><span class="dot" style="background:var(--idle)"></span><span class="t">kumiko</span></div>
+    <div class="divider"></div>
+    <div class="grp hot">Needs human 2</div>
+    <div class="row"><span class="dot d-blocked"></span><span class="t">vidyze 匯入流程</span><span class="m">4m</span></div>
+    <div class="reply">要刪掉舊的 cache 嗎？</div>
+    <div class="row"><span class="dot d-done"></span><span class="t">agent-bridge 帳號清單</span><span class="m">9m</span></div>
+    <div class="grp warm">Running 2</div>
+    <div class="row sel"><span class="ring"></span><span class="t">herdr-board 規格</span><span class="m">12m</span></div>
+    <div class="row"><span class="dot d-idle"></span><span class="t">contact-sheet 相簿排序</span><span class="m">15m</span></div>
+    <div class="grp">Review 1</div>
+    <div class="row"><span class="badge b-yel">CI</span><span class="t">kumiko 分支保護提示</span><span class="m">#31</span></div>
+    <div class="grp">Ready 1 <span>＋</span></div>
+    <div class="row"><span class="dot d-ready"></span><span class="t">kumiko 提交圖搜尋</span><span class="btn" style="padding:1px 8px">開工</span></div>
+    <div class="grp">▸ Inbox 2　▸ Done 1</div>
+  </div>
+  <div class="main">
+    <div class="tabs"><span class="tab on">herdr-board 規格 <span class="ring"></span></span><span class="tab">contact-sheet 相簿排序</span><span class="tab">+</span></div>
+    <div class="term"><span class="p">●</span> 寫規格 docs/specs/2026-12-12-board-design.md<br>&nbsp;&nbsp;└ 7 個區段完成<br><br><span class="p">●</span> Bash(node --test)<br>&nbsp;&nbsp;└ 12 pass</div>
+  </div>
+</div>
+</section>
+
+<!-- C -->
+<section>
+<h2>C｜右側窗格（跟著目前的 space）</h2>
+<p class="why">每個 space 右邊開一個看板窗格，只列這個 repo 的卡，直排成泳道。做哪個 repo 就看哪個 repo 的待辦，卡片空間比 B 大；但跨 repo 的「誰在等我」要切 space 才看得到。</p>
+<div class="win">
+  <div class="side">
+    <div class="search">Search or run　Ctrl⇧P</div>
+    <div class="grp">Spaces</div>
+    <div class="row"><span class="dot" style="background:var(--working)"></span><span class="t">ai-projects</span></div>
+    <div class="row sel"><span class="dot d-blocked"></span><span class="t">kumiko</span></div>
+    <div class="grp" style="margin-top:auto">Agents 3</div>
+    <div class="row"><span class="dot d-blocked"></span><span class="t">vidyze 匯入流程</span><span class="m">4m</span></div>
+    <div class="row"><span class="ring"></span><span class="t">herdr-board 規格</span><span class="m">12m</span></div>
+  </div>
+  <div class="main">
+    <div class="tabs"><span class="tab on">kumiko 分支保護提示</span><span class="tab">+</span></div>
+    <div class="split">
+      <div class="term"><span class="p">●</span> gh pr checks 31<br>&nbsp;&nbsp;└ e2e-app pending</div>
+      <div class="pane-board">
+        <div class="pane-head"><span>Board · kumiko</span><span>＋</span></div>
+        <div class="pane-body">
+          <div class="lane">Review 1</div>
+          <div class="card"><div class="ti">kumiko 分支保護提示</div><div class="meta"><span class="badge b-blue">#31</span><span class="badge b-yel">CI 跑中</span></div></div>
+          <div class="lane">Ready 1</div>
+          <div class="card"><div class="ti">kumiko 提交圖搜尋</div><div class="meta">claude · feat/commit-search</div><div class="meta"><span class="btn">開工</span><span class="btn ghost">編輯</span></div></div>
+          <div class="lane">Inbox 0</div>
+          <div class="add">＋ 快速新增</div>
+          <div class="lane">Done 3</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<p class="note"><b style="color:var(--fg)">我的建議：B 當主畫面，加上 A 當規劃用的第二畫面</b>（同一個 mod，兩種 props：側欄只放 Needs human／Running／Review／Ready，整理 Inbox 時從命令面板開 A）。agent first 最常做的事是「看誰在等我」，B 不用切換就看得到；A 只在排待辦時用。只選一個的話選 B。</p>
+</body>
+</html>
