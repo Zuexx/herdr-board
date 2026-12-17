@@ -11,6 +11,7 @@ const day = (at) => new Date(at).toISOString().slice(0, 10);
 
 /** @param {{ root: string, now: () => number }} options @returns {Store} */
 export const fileStore = ({ root, now }) => ({
+  backupDir: join(root, "backup"),
   event: async (record) => {
     const dir = join(root, "events");
     await mkdir(dir, { recursive: true });

@@ -27,6 +27,7 @@ test("backup：一天一份，同一天覆蓋，不留暫存檔", async () => {
     now += 60_000;
     await store.backup(board([card({ id: "bbb" })]));
     assert.deepEqual(readdirSync(join(root, "backup")), ["2026-12-12.json"]);
+    assert.equal(store.backupDir, join(root, "backup"), "mod 監看的資料夾要跟寫入的一樣");
     assert.equal(JSON.parse(readFileSync(join(root, "backup", "2026-12-12.json"), "utf8")).cards[0].id, "bbb");
   });
 });

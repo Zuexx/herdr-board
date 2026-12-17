@@ -39,7 +39,6 @@ test("parseCommand：start 和 next", () => {
   assert.throws(() => parseCommand(["next"]), isCode("usage"));
   assert.throws(() => parseCommand(["start"]), isCode("usage"));
   assert.deepEqual(parseCommand(["archive"]), { command: "archive" });
-  assert.throws(() => parseCommand(["archive", "x"]), isCode("usage"));
 });
 
 test("parseCommand：錯誤都是 usage 並說怎麼用", () => {
@@ -86,4 +85,9 @@ test("CLI：錯誤印 {error, hint} 到 stderr、exit 1，stdout 空", () => {
   const error = JSON.parse(result.stderr);
   assert.equal(error.error, "usage");
   assert.match(error.hint, /board\.mjs/);
+});
+
+test("parseCommand：archive 可以指定一張卡", () => {
+  assert.deepEqual(parseCommand(["archive", "c7f"]), { command: "archive", id: "c7f" });
+  assert.throws(() => parseCommand(["archive", "a", "b"]), isCode("usage"));
 });

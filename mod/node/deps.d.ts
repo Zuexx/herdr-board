@@ -53,6 +53,7 @@ export interface Programs {
 }
 
 export interface Store {
+  backupDir: string;
   event(record: Record<string, unknown>): Promise<void>;
   backup(board: Board): Promise<void>;
 }

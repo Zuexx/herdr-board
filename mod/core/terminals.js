@@ -16,7 +16,7 @@ const toCardTerminal = (raw) => {
     throw new BoardError("invalid_terminal", `herdr-core 的 terminal 紀錄沒有 address：${JSON.stringify(raw)}。hc 的輸出格式可能改了，對照 \`hc schema\` 的 terminal.list。`);
   }
   const labels = isObject(raw.labels) ? raw.labels : {};
-  const state = isObject(raw.status) ? raw.status.state : null;
+  const state = isObject(raw.status) ? raw.status.state : raw.status;
   return {
     terminal: raw.address,
     tab: typeof labels["herdr.tab"] === "string" ? labels["herdr.tab"] : null,
