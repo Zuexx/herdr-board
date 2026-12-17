@@ -6,7 +6,14 @@ agent first 的看板，做成 herdr-app 的 mod。先支援 Windows 的 herdr-a
 - 只支援 Windows 的 herdr-app（個人電腦和公司電腦）。Mac 先不做：user 的 Mac 只能跑 herdr CLI（TUI），沒有 mod。
 - 開發時用的版本：herdr-app 0.1.21、hc 0.1.23（2026-12-12）。API 會變，以本機 `~/.config/herdr-app/` 的 `AGENTS.md`、`herdr.d.ts`、`gpui-kit.d.ts` 為準（app 每次啟動會重寫，跟安裝的版本一致）。
 - 指令清單：`herdr-app commands`、`hc schema`（OpenRPC）、`herdr-app --skill`、`hc --skill`。驗 mod：`herdr-app check <mod 資料夾>`；截圖：`herdr-app shot <檔案>`。
-- node 已安裝（v25）。指令和測試路徑等規格定了再補。
+- node 已安裝（v25）。
+- 檢查：`npm run check`（typecheck 兩份 tsconfig、`node:test`、型別快照比對）。`test/doc.integration.test.mjs` 用真的 `hc`，沒有就 skip（CI 會 skip）。
+- 規格：`docs/specs/2026-12-12-board-design.md`；計畫：`docs/plans/2026-12-12-board.md`（含「實作時改的事」）。
+
+## CLI 與工具
+- `node mod/board.mjs show [--json] | add | edit | move | rm | start | next | archive`：用法見計畫「CLI 的對外介面」。實測時設 `HERDR_BOARD_DOC=herdr-board-test-<短碼>`，不要碰真的 `herdr-board` doc。
+- `node tools/install.mjs`：把 `mod/` 裝到 `~/.config/herdr-app/mods/herdr-board/`。`node tools/dev-sync.mjs`：先裝一次再監看 `mod/`。
+- `node tools/metrics.mjs [--from YYYY-MM-DD] [--to ...] [--tz Asia/Taipei] [--json]`：從 `%LOCALAPPDATA%\herdr-board\events\` 算規格的四個數字。
 
 ## 三層
 | 層 | 內容 | 綁在哪裡 |

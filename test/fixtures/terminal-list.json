@@ -1,0 +1,132 @@
+{
+  "terminals": [
+    {
+      "address": "t2p",
+      "argv": [
+        "agent"
+      ],
+      "cols": 179,
+      "created_ms": 1797050009983,
+      "cwd": "D:\\\\repo",
+      "die_with_parent": false,
+      "exit_code": null,
+      "finished_ms": null,
+      "foreground": {
+        "argv": [
+          "agent"
+        ],
+        "cwd": "D:\\\\repo",
+        "name": "agent",
+        "pid": 1
+      },
+      "identity": "ghostty 1.3.2-dev",
+      "keep": true,
+      "labels": {
+        "herdr.seen": "2",
+        "herdr.space": "sp9713902d9b1dc3d8c7ebcc4e7c52ca3b",
+        "herdr.tab": "tbecc33f5cde5eff606bbf1c813615c019"
+      },
+      "name": null,
+      "notify": true,
+      "parent": null,
+      "pid": 1,
+      "reason": null,
+      "reported": true,
+      "rm": false,
+      "rows": 47,
+      "screen": "exact",
+      "signal": null,
+      "state": "live",
+      "status": {
+        "app": "claude-code",
+        "state": "done"
+      },
+      "status_ms": 1797050129295,
+      "template": null,
+      "title": "title",
+      "turn": 2
+    },
+    {
+      "address": "t2t",
+      "argv": [
+        "agent"
+      ],
+      "cols": 200,
+      "created_ms": 1797051523209,
+      "cwd": "D:\\\\repo",
+      "die_with_parent": false,
+      "exit_code": 1,
+      "finished_ms": 1797051526568,
+      "identity": "ghostty 1.3.2-dev",
+      "keep": true,
+      "labels": {
+        "card": "probe",
+        "herdr.seen": "0",
+        "herdr.space": "sp82c82bb02cdadbb247c6bbfdbbc797c7",
+        "herdr.tab": "tb72a111063deab57c469eb1b405d587c8"
+      },
+      "name": null,
+      "notify": true,
+      "parent": null,
+      "pid": 1,
+      "reason": "killed",
+      "reported": false,
+      "rm": false,
+      "rows": 120,
+      "screen": "exact",
+      "signal": null,
+      "state": "finished",
+      "status": null,
+      "status_ms": null,
+      "template": null,
+      "title": "title",
+      "turn": 0
+    },
+    {
+      "address": "t2w",
+      "argv": [
+        "agent"
+      ],
+      "cols": 179,
+      "created_ms": 1797051703053,
+      "cwd": "D:\\\\repo",
+      "die_with_parent": false,
+      "exit_code": null,
+      "finished_ms": null,
+      "foreground": {
+        "argv": [
+          "agent"
+        ],
+        "cwd": "D:\\\\repo",
+        "name": "agent",
+        "pid": 1
+      },
+      "identity": "ghostty 1.3.2-dev",
+      "keep": true,
+      "labels": {
+        "herdr.seen": "0",
+        "herdr.space": "sp82c82bb02cdadbb247c6bbfdbbc797c7",
+        "herdr.tab": "tb32ffdcd0ab1f3cb6af492a46b7cef76b"
+      },
+      "name": null,
+      "notify": true,
+      "parent": null,
+      "pid": 1,
+      "reason": null,
+      "reported": true,
+      "rm": false,
+      "rows": 47,
+      "screen": "exact",
+      "signal": null,
+      "state": "live",
+      "status": {
+        "app": "claude-code",
+        "state": "working"
+      },
+      "status_ms": 1797051705208,
+      "template": null,
+      "title": "title",
+      "turn": 0
+    }
+  ]
+}

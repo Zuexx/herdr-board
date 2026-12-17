@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "types": [],
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": { "herdr": ["./types/herdr.d.ts"] }
+  },
+  "include": ["mod/core/**/*.js", "mod/core/**/*.d.ts", "mod/main.js", "types/gpui-kit.d.ts"]
+}
