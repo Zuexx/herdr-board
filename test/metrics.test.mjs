@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { computeMetrics, parseLines } from "../tools/metrics.mjs";
+import { computeMetrics, isBoardEvent, isHcRecord, parseLines } from "../tools/metrics.mjs";
 
 const minute = 60_000;
 const at = (/** @type {string} */ iso) => Date.parse(iso);
@@ -48,7 +48,7 @@ const dayOf = (result, day) => {
 };
 
 test("真的事件片段：t2w 的 permission prompt 等了 6.537 秒", () => {
-  const hc = parseLines(readFileSync(new URL("./fixtures/hc-events.jsonl", import.meta.url), "utf8"), "hc-events.jsonl");
+  const hc = parseLines(readFileSync(new URL("./fixtures/hc-events.jsonl", import.meta.url), "utf8"), "hc-events.jsonl", isHcRecord);
   const result = run({ hc, board: [] });
   const day = dayOf(result, "2026-12-12");
   assert.ok(day.blocked.count >= 1);
@@ -211,6 +211,14 @@ test("--from --to 只留區間內的天（含頭尾）", () => {
 });
 
 test("parseLines：壞掉的行指出檔名和行號", () => {
-  assert.deepEqual(parseLines('{"a":1}\n\n{"b":2}\n', "x.jsonl"), [{ a: 1 }, { b: 2 }]);
-  assert.throws(() => parseLines('{"a":1}\n{oops\n', "x.jsonl"), /x\.jsonl:2/);
+  const a = '{"kind":"conflict","at":1}';
+  const b = '{"kind":"claimed","at":2,"card":"x1"}';
+  assert.deepEqual(parseLines(`${a}\n\n${b}\n`, "x.jsonl", isBoardEvent), [JSON.parse(a), JSON.parse(b)]);
+  assert.throws(() => parseLines(`${a}\n{oops\n`, "x.jsonl", isBoardEvent), /x\.jsonl:2 不是 JSON/);
+});
+
+test("parseLines：缺必要欄位的行指出檔名和行號，不當成事件算進去", () => {
+  assert.throws(() => parseLines('{"kind":"conflict","at":1}\n{"kind":"conflict"}\n', "board.jsonl", isBoardEvent), /board\.jsonl:2 少了必要欄位/);
+  assert.throws(() => parseLines('{"kind":"event","payload":{}}\n', "hc.jsonl", isHcRecord), /hc\.jsonl:1 少了必要欄位/);
+  assert.throws(() => parseLines("[1]\n", "hc.jsonl", isHcRecord), /hc\.jsonl:1 少了必要欄位/);
 });

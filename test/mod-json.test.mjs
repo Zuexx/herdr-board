@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-/** @type {{ palette: { title: unknown, command: unknown, args: any, words?: unknown }[] }} */
+/** @type {{ palette: { title: unknown, command: unknown, args: { mod?: unknown, props?: { part?: unknown } }, words?: unknown }[] }} */
 const modJson = JSON.parse(readFileSync(new URL("../mod/mod.json", import.meta.url), "utf8"));
 
 test("palette 每一項都是 herdr-app 收的格式，不然整項會被默默略過", () => {
@@ -18,5 +18,5 @@ test("palette 每一項都是 herdr-app 收的格式，不然整項會被默默�
 test("palette 開的頁面用 page part", () => {
   const page = modJson.palette.find((entry) => entry.command === "tab.new");
   assert.equal(page?.args.mod, "herdr-board");
-  assert.equal(page?.args.props.part, "page");
+  assert.equal(page?.args.props?.part, "page");
 });

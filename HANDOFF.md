@@ -1,27 +1,27 @@
 # herdr-board 交接
 
 ## 下一個 session（2026-12-17，模型：opus）
-- 目標：herdr-board 加 Mac 支援（Mac 上的 herdr-app ＋ GitHub）。user 2026-12-17 決定，規格「不做（v1）」的「Mac」要拿掉。
+- 目標：第 12 單位，讓 Home 的 lint 也管 herdr-board（`no-comments`、`no-any`）。這是 Home 的 PR，不是 herdr-board 的。
 - 現況：
-  - PR #1（規格）、#2（第 2–10 單位）、#3（第 11 單位畫面）2026-12-17 都已合進 main（`cd2a974`）。只剩第 12 單位（Home 的 lint 接上 herdr-board，Home 的 PR）。
-  - 這台 Mac（Intel）已 clone 到 `/Users/zuexx/Documents/labs/ai-projects/herdr-board`、`npm ci` 過。herdr-app 0.1.21 是從原始碼自己編的（`~/Applications/Herdr.app`，更新跑 `~/.local/bin/herdr-app-update`），`hc` 0.1.23 在 `~/.local/bin/hc`。這個 session 本身就跑在 herdr-app 裡（有 `HC_TERMINAL_ID`、`HC_TERMINAL_SOCKET`）。
-  - Mac 上 `npm run check`：typecheck 過，187 個測試 178 過、9 個失敗，全是測試寫死 Windows 路徑（例如期待 `D:\repo\.claude\worktrees\feat-lint`，實際 `D:\repo/.claude/worktrees/feat-lint`）：`add/edit --repo` 轉 toplevel 三個、start／next 五個、prunable worktree 一個。
-- 下一步（開 worktree `herdr-board/.claude/worktrees/mac`、分支 `feat/mac`；每條先寫會失敗的測試）：
-  1. 改規格 `docs/specs/2026-12-12-board-design.md`（「不做（v1）」拿掉 Mac；平台寫 Windows＋Mac 的 herdr-app，herdr CLI／TUI 仍不做）、`PLAN.md`「平台與指令」。
-  2. 測試不寫死路徑分隔符：用 `path.join` 產生期待值，讓 9 個測試兩個平台都過。
-  3. 資料夾：`mod/board.mjs:210` 的 `LOCALAPPDATA ?? ~/AppData/Local` 在 Mac 要換成 Mac 的位置（建議 `~/Library/Application Support/herdr-board`，有 `XDG_STATE_HOME` 就用它；先決定一個、寫進規格）。同一套位置也用在 `tools/metrics.mjs:244`、`tools/record-events.mjs:6`，錯誤訊息 `mod/core/validate.js:39` 寫死 `%LOCALAPPDATA%`。抽成一個函式，以 `platform` 為參數，兩個平台都測。
-  4. `hc` 路徑：`tools/record-events.mjs:5` 寫死 `hc.exe`；Mac 用 PATH 上的 `hc`。CLI 的 `hc connect` 怎麼找 `hc` 也要查。
-  5. 開工的 argv：`mod/node/programs.mjs` 讀 `~/.config/herdr-app/programs.json`，確認 Mac 上的內容和 Windows 一樣能直接用（Home 的 next-session 在 Mac 用 `["sh","-c",…]`，Windows 用 pwsh）。
-  6. CI：`.github/workflows/ci.yml` 改成 matrix `windows-latest`＋`macos-latest`（repo 是 public，macOS runner 不花錢；常排不到 runner 就 `gh run rerun <id> --failed`）。
-  7. 在這台 Mac 實機驗：`node tools/install.mjs` → `herdr-app check ~/.config/herdr-app/mods/herdr-board` → `node tools/layout.mjs` 換版面 → 用測試 doc（`HERDR_BOARD_DOC=herdr-board-test-<短碼>`）建卡、按「開工」真的開一個 claude 分頁、`herdr-app shot` 截圖 B 側欄和 A 整頁。測完 doc 寫 `null`、版面切回 `main`。
-  8. `npm run check` 兩個平台綠、CI 綠就合（`gh pr merge <n> --merge --repo Zuexx/herdr-board` 單獨一條指令）。PLAN.md 記一行，`/next-session`。
-- 已定案（user 2026-12-17，不要再問）：加 Mac 支援；三個 PR 已照順序合併。
+  - herdr-board 的 main 是 `50099fa`：PR #4（Mac 支援）2026-12-17 已合併，CI 的 windows-latest、macos-latest 都綠；`npm run check` 在 Mac 上 195 個測試全過。
+  - herdr-board 有沒提交的改動：這份 HANDOFF.md，以及 `docs/plans/2026-12-12-board.md` 資料形狀裡 `repo` 的註記（改成「Windows 路徑換成反斜線，posix 不動」）。下一個 session 開分支時順便提交。
+  - Mac 支援做了什麼，見 `herdr-board/docs/plans/2026-12-12-board.md` 的「Mac 支援改的事」：路徑照形狀處理（`mod/node/paths.mjs`、`normalizeRepo`）；資料夾用 `mod/node/data-dir.mjs`（Mac 是 `~/Library/Application Support/herdr-board`）；`programs.json` 疊在內建的 `claude: ["claude"]` 上。
+  - Mac 實機驗過：install、`herdr-app check`、B 側欄、用 CLI 開工（worktree、space、tab、label 都對）、Needs human 欄、A 整頁。herdr-app 在 Mac 把 argv 包成 `zsh -lic`，`claude` shell 函式實際跑成 `/Users/zuexx/go/bin/cswitch run --`（`hc get <terminal>` 的 `foreground.argv` 看得到）。
+  - mod 已裝在這台 Mac 的 `~/.config/herdr-app/mods/herdr-board/`；`~/.config/herdr-app/layouts/herdr-board.json` 留著（指向測試 doc，目前版面是 `main`）。
+- 下一步：
+  1. 照 `herdr-board/docs/plans/2026-12-12-board.md` 的「12. 接 Home 的 lint」：在 Home 開 worktree `.claude/worktrees/lint-herdr-board`、分支 `feat/lint-herdr-board`，讀 `lint/sync.ts` 的 `SYNCED_REPOS`。
+  2. 讓 sync 支援「只同步部分規則」：herdr-board 只要 `no-comments`、`no-any`，範圍 `mod/`、`tools/`、`test/`；npm，沒有 `src/`、沒有 Rust。JSDoc 只寫型別標籤（`@param`、`@type`、`@typedef`、`@import`）要允許。先寫會失敗的測試。
+  3. 在 herdr-board 跑一次，有違規就在 herdr-board 另開 PR 修（例如 `docs/plans` 的資料形狀程式碼區塊不算，只管 `.js`／`.mjs`）。
+  4. CI 綠就合（`gh pr merge <n> --merge --repo Zuexx/niwa` 單獨一條），PLAN.md 記一行，`/next-session`。
+- 已定案（user 2026-12-17，不要再問）：加 Mac 支援（已合）。Mac 的資料夾是 `~/Library/Application Support/herdr-board`（有 `XDG_STATE_HOME` 就用它）。`programs.json` 沒有檔案或項目沒有 `run` 時，照 herdr-app 的規則用內建 `claude`；不認識的 agent key 仍然失敗。
 - 注意：
-  - 合併疊在一起的 PR 時，**不要對 base 分支用 `--delete-branch`**：GitHub 會把以它為 base 的下一個 PR 直接關掉（#2 就被關過，恢復分支、reopen、改 base 才救回來）。先改下一個 PR 的 base 到 main，再刪分支。
-  - zsh 裡 `$var:r` 會被當成修飾字（`$sha:refs/...` 變成截掉副檔名），git refspec 要寫 `"${sha}:refs/heads/..."`。
-  - 前一個 session 的實機測試用的是 Windows；Needs human、Review、Done 三欄的實機畫面和「開工」按鈕都還沒驗過（#3 說明的「沒驗到」）。Mac 實測正好可以補。
-  - 量測基準的 `board-events` 記錄程式是在 Windows 上跑的，資料在那台的 `%LOCALAPPDATA%\herdr-board\events\`，這台 Mac 沒有。
-- 等 user：公司 Windows 小測試（下面 2026-12-12 段落的六項）還沒做。
+  - 合併疊在一起的 PR 時，不要對 base 分支用 `--delete-branch`（GitHub 會關掉下一個 PR）。
+  - zsh 裡 `$var:r` 會被當成修飾字，git refspec 寫 `"${sha}:refs/heads/..."`。
+  - 還沒實機驗：Review、Done 兩欄（要有 GitHub PR 的 repo）；「開工」按鈕本身沒有真的點，是用 mod 相同的指令跑 CLI。
+  - 量測基準的 events 在 Windows 那台的 `%LOCALAPPDATA%\herdr-board\events\`，這台 Mac 沒有。
+- 等 user：
+  - 公司 Windows 小測試（下面 2026-12-12 段落的六項）。
+  - 要不要在 Mac 也寫 `~/.config/herdr-app/programs.json`（`{"programs":{"claude":{"run":["cswitch","run","--"]}}}`），把 cswitch 寫明，不靠 shell 函式。現在不寫也能用。
 
 ## 2026-12-12 開工時的交接（規格前，已過時）
 - 目標：做一個 agent first 的看板，形式是 herdr-app 的 mod。先支援 Windows 的 herdr-app ＋ GitHub，拿 ai-projects（Home 和底下的 repo）自己的工作來試。這個 session 要跑 `/grill-me`，產出規格 `herdr-board/docs/specs/2026-12-12-board-design.md`，user 確認後才往下。

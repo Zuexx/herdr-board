@@ -9,10 +9,13 @@
     "test": "node --test \"test/**/*.test.mjs\"",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.mod.json",
     "types:check": "node tools/sync-types.mjs --check",
-    "check": "npm run typecheck && npm test && npm run types:check"
+    "check": "npm run typecheck && npm run lint && npm test && npm run types:check",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "eslint": "^10.16.0",
+    "jiti": "^2.6.1",
     "typescript": "^7.0.2"
   }
 }
