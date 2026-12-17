@@ -1,22 +1,20 @@
 # herdr-board 交接
 
 ## 下一個 session（2026-12-17，模型：opus）
-- 目標：讓 `claim` 事件一定寫入 `at`，避免 `tools/metrics.mjs` 讀到缺 `at` 的行就整份報告停掉。小修，herdr-board 開 `fix/claim-event-at`。
+- 目標：計畫中的單位都做完了，先問 user 要往哪走：公司 Windows 小測試的結果，或新方向。
 - 現況：
-  - herdr-board main `31fd7a2`：#5（接上 Home 的 niwa lint）已合併，CI windows／macos 都綠。`npm run typecheck`、`npm run lint`、`npm test`（196）本機過；`npm run types:check` 在這台 Mac 失敗，是本機 herdr-app 的 `herdr.d.ts` 比 `types/` 新（main 也一樣，CI 沒 herdr-app 會 skip），要不要更新快照見「注意」。
-  - Home main `76b3d08`：niwa#34 合併，`lint/sync.ts` 分 tauri／scripts 兩套（`REPO_KITS`、`KITS`），herdr-board 用 scripts。kumiko#55、tauri-template#31、contact-sheet#64 同步 PR 已合。Home `pnpm check` 過（node:test 410、vitest 41、`--check` 四個 repo 都一致）。
+  - herdr-board main `1785dd6`：#6（`store.event` 一定要有 `at`）已合併，CI windows／macos 都綠。`mod/node/deps.d.ts` 加了 `StoreEvent`（`kind: string`、`at: number`），`claim` 事件改用認領時的 `now`（`mod/commands.mjs` 的 `claimedAt`）。本機 `npm run typecheck`、`npm run lint`、`npm test`（196）過。
+  - `npm run types:check` 在這台 Mac 失敗：本機 herdr-app 的 `herdr.d.ts` 比 `types/` 新（main 一樣，CI 沒 herdr-app 會 skip）。
   - 計畫 `docs/plans/2026-12-12-board.md` 的 12 個單位全部做完。
-  - 沒提交的改動：只有這份 HANDOFF.md，開分支時一起提交。
+  - 沒提交的改動：只有這份 HANDOFF.md（開下一個分支時一起提交）。
 - 下一步：
-  1. 問題：#5 讓 `parseLines` 每行驗必要欄位（`isBoardEvent` 要 `kind` 字串、`at` 數字），缺了就丟「檔名:行號 少了必要欄位」。`mod/commands.mjs:107` 記 `claim` 事件用 `at: outcome.card.claim?.at`，型別上可能是 undefined，`JSON.stringify` 會丟掉這個欄位。
-  2. 修法（先寫會失敗的測試）：從結構讓 `at` 一定有，例如 `deps.store.event` 的參數型別要求 `at: number`（`mod/node/deps.d.ts`），`claim` 那行改用認領時的 `now`。`tsc` 應該要擋得住 `claim?.at`。
-  3. `npm run check`、CI 綠就合（`gh pr merge <n> --merge --delete-branch --repo Zuexx/herdr-board` 單獨一條），PLAN.md 記一行。
-  4. 之後沒有計畫中的單位了：等 user 的公司 Windows 測試結果，或 user 給新方向。
+  1. 開頭就問 user（一次問完）：公司 Windows 小測試（下面 2026-12-12 段落的六項）做了沒、結果如何；要不要更新型別快照；要不要在 Mac 寫 `programs.json`；有沒有新方向。
+  2. user 要更新型別快照：herdr-board 開 `chore/sync-types`，跑 `node tools/sync-types.mjs` 更新 `types/`，再 `npm run check`，照新 API 修型別錯誤，CI 綠就合（`gh pr merge <n> --merge --delete-branch --repo Zuexx/herdr-board` 單獨一條）。
+  3. 新方向：先 `/grill-me`，規格放 `herdr-board/docs/specs/`。
 - 已定案（user 2026-12-17，不要再問）：Mac 支援（已合）；Mac 資料夾 `~/Library/Application Support/herdr-board`（有 `XDG_STATE_HOME` 就用它）；`programs.json` 沒有檔案或項目沒有 `run` 時用內建 `claude`，不認識的 agent key 仍然失敗。
-- 已定案（這次，技術決定）：herdr-board 用 TypeScript 7，typescript-eslint 裝不起來，所以 lint 只用 ESLint 內建 parser 查 `.js`／`.mjs`，`.d.ts` 不查。只有型別標籤的 JSDoc 允許（Home `lint/niwa/rules/jsdoc-types.ts`），JSDoc 的 `{any}`、`{*}` 算 any。lint 規則要改就在 Home 改，再 `node lint/sync.ts herdr-board`。
+- 已定案（技術決定）：herdr-board 用 TypeScript 7，typescript-eslint 裝不起來，所以 lint 只用 ESLint 內建 parser 查 `.js`／`.mjs`，`.d.ts` 不查。只有型別標籤的 JSDoc 允許（Home `lint/niwa/rules/jsdoc-types.ts`），JSDoc 的 `{any}`、`{*}` 算 any。lint 規則要改就在 Home 改，再 `node lint/sync.ts herdr-board`。看板事件每行一定有 `kind`、`at`，由 `StoreEvent` 型別保證。
 - 注意：
-  - 驗證 metrics 時，在 Windows 那台對一週的真資料跑 `node tools/metrics.mjs`，確認讀得過（hc 的行由 `tools/record-events.mjs` 寫，一定有 `received_at`、`kind`）。
-  - `types:check` 失敗：跑 `node tools/sync-types.mjs` 會更新 `types/`，可能要跟著改型別錯誤；這是另一件事，要做就另開分支。
+  - 驗證 metrics 時，在 Windows 那台對一週的真資料跑 `node tools/metrics.mjs`，確認讀得過（hc 的行由 `tools/record-events.mjs` 寫，一定有 `received_at`、`kind`）。#6 之前寫的 `claim` 行實際上都有 `at`（執行時 `claim.at` 一定是 `now`），只是型別沒保證。
   - 合併疊在一起的 PR 時，不要對 base 分支用 `--delete-branch`。
   - 還沒實機驗：Review、Done 兩欄；「開工」按鈕本身。
 - 等 user：
