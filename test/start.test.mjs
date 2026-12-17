@@ -194,3 +194,17 @@ test("branch 的 worktree 資料夾被手動刪掉（prunable）：prune 後重�
   assert.deepEqual(git.calls, [["prune", "D:\\repo"], ["addWorktree", "D:\\repo", worktreePath, "feat/lint", "null"]]);
   assert.equal(result.worktree, worktreePath);
 });
+
+test("Mac：posix repo 的 worktree 開在 <repo>/.claude/worktrees，space 用同一個資料夾", async () => {
+  const { deps, app, git } = setup([card({ repo: "/Users/z/repo" })], { spaces: [{ id: "spM", folder: "/Users/z/repo/" }] });
+  const result = await start(deps, "c7f");
+  assert.deepEqual(git.calls, [["addWorktree", "/Users/z/repo", "/Users/z/repo/.claude/worktrees/feat-lint", "feat/lint", "origin/main"]]);
+  assert.equal(result.worktree, "/Users/z/repo/.claude/worktrees/feat-lint");
+  assert.equal(JSON.parse(app.calls.find(([name]) => name === "newTab")?.[1] ?? "{}").space, "spM");
+});
+
+test("Mac：next --repo . 從 posix cwd 找 repo", async () => {
+  const { deps } = setup([card({ repo: "/Users/z/repo" })], { actor: "t42" });
+  const result = await next({ ...deps, cwd: "/Users/z/repo/sub" }, { repo: "." });
+  assert.equal(result.card.id, "c7f");
+});
