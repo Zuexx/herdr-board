@@ -5,7 +5,11 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
 /**
- * @typedef {{ received_at: string, kind: string, payload: any }} HcRecord
+ * @typedef {{ state?: string | null } | null} HcStatus
+ * @typedef {{ address?: string, state?: string, status?: HcStatus, status_ms?: number }} HcTerminal
+ * @typedef {{ address?: string, status?: HcStatus, status_ms?: number, finished_ms?: number }} HcEventData
+ * @typedef {{ terminals?: HcTerminal[], method?: string, params?: { type?: string, terminal?: string, data?: HcEventData } }} HcPayload
+ * @typedef {{ received_at: string, kind: string, payload: unknown }} HcRecord
  * @typedef {{ kind: string, at: number, card?: string, merged_at?: number, [field: string]: unknown }} BoardEvent
  * @typedef {{ count: number, median_ms: number | null, open: number, durations_ms: number[] }} BlockedStats
  * @typedef {{ day: string, blocked: BlockedStats, hourly_agents: Record<string, number>, peak_hourly_agents: number | null, conflicts: number, claim_rejected: number }} DayMetrics
@@ -16,15 +20,37 @@ import { pathToFileURL } from "node:url";
 const hourMs = 60 * 60 * 1000;
 const activeStates = new Set(["working", "blocked"]);
 
-/** @param {string} text @param {string} source @returns {any[]} */
-export const parseLines = (text, source) =>
+/** @param {unknown} value @returns {value is Record<string, unknown>} */
+const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** @param {unknown} value @returns {value is HcRecord} */
+export const isHcRecord = (value) => isObject(value) && typeof value.received_at === "string" && typeof value.kind === "string";
+
+/** @param {unknown} value @returns {value is BoardEvent} */
+export const isBoardEvent = (value) => isObject(value) && typeof value.kind === "string" && typeof value.at === "number";
+
+/** @param {unknown} payload @returns {HcPayload} */
+const asPayload = (payload) => (isObject(payload) ? payload : {});
+
+/**
+ * @template T
+ * @param {string} text
+ * @param {string} source
+ * @param {(value: unknown) => value is T} accept
+ * @returns {T[]}
+ */
+export const parseLines = (text, source, accept) =>
   text.split("\n").flatMap((line, index) => {
     if (line.trim() === "") return [];
+    /** @type {unknown} */
+    let value;
     try {
-      return [JSON.parse(line)];
+      value = JSON.parse(line);
     } catch (error) {
       throw new Error(`${source}:${index + 1} 不是 JSON：${error instanceof Error ? error.message : String(error)}`);
     }
+    if (!accept(value)) throw new Error(`${source}:${index + 1} 少了必要欄位：${line.slice(0, 120)}`);
+    return [value];
   });
 
 /** @param {number[]} values */
@@ -88,19 +114,21 @@ const replay = (records) => {
   for (const record of records) {
     const time = Date.parse(record.received_at);
     if (record.kind !== "event") continue;
-    const payload = record.payload;
-    if (Array.isArray(payload?.terminals)) {
+    const payload = asPayload(record.payload);
+    if (Array.isArray(payload.terminals)) {
       const carried = blockedSince;
       blockedSince = new Map();
       terminals = new Map();
       for (const terminal of payload.terminals) {
+        const { address } = terminal;
+        if (address === undefined) continue;
         const state = terminal.state === "finished" ? null : (terminal.status?.state ?? null);
         const since = typeof terminal.status_ms === "number" ? terminal.status_ms : time;
-        const previous = carried.get(terminal.address);
-        carried.delete(terminal.address);
+        const previous = carried.get(address);
+        carried.delete(address);
         if (previous !== undefined && !(state === "blocked" && previous === since)) blocked.push({ entered: previous, left: null });
-        if (state === "blocked") blockedSince.set(terminal.address, since);
-        terminals.set(terminal.address, state);
+        if (state === "blocked") blockedSince.set(address, since);
+        terminals.set(address, state);
       }
       for (const entered of carried.values()) blocked.push({ entered, left: null });
       observedFrom = time;
@@ -108,22 +136,23 @@ const replay = (records) => {
       continue;
     }
     if (observedFrom === null) continue;
-    if (payload?.method !== "event") {
+    if (payload.method !== "event") {
       advance(time);
       continue;
     }
     const { type, terminal, data } = payload.params ?? {};
+    const address = type === "created" ? (terminal ?? data?.address) : terminal;
     if (type === "status") {
       const at = typeof data?.status_ms === "number" ? data.status_ms : time;
       advance(at);
-      setState(terminal, data?.status?.state ?? null, at);
+      if (address !== undefined) setState(address, data?.status?.state ?? null, at);
     } else if (type === "finished") {
       const at = typeof data?.finished_ms === "number" ? data.finished_ms : time;
       advance(at);
-      setState(terminal, null, at);
+      if (address !== undefined) setState(address, null, at);
     } else if (type === "created") {
       advance(time);
-      setState(terminal ?? data?.address, data?.status?.state ?? null, time);
+      if (address !== undefined) setState(address, data?.status?.state ?? null, time);
     } else {
       advance(time);
     }
@@ -230,9 +259,10 @@ export const formatMetrics = (metrics) => {
 /** @param {string} directory */
 const readDirectory = (directory) => {
   const names = readdirSync(directory).sort();
-  /** @param {RegExp} pattern */
-  const load = (pattern) => names.filter((name) => pattern.test(name)).flatMap((name) => parseLines(readFileSync(join(directory, name), "utf8"), name));
-  return { hc: load(/^\d{4}-\d{2}-\d{2}\.jsonl$/), board: load(/^board-\d{4}-\d{2}-\d{2}\.jsonl$/) };
+  /** @template T @param {RegExp} pattern @param {(value: unknown) => value is T} accept */
+  const load = (pattern, accept) =>
+    names.filter((name) => pattern.test(name)).flatMap((name) => parseLines(readFileSync(join(directory, name), "utf8"), name, accept));
+  return { hc: load(/^\d{4}-\d{2}-\d{2}\.jsonl$/, isHcRecord), board: load(/^board-\d{4}-\d{2}-\d{2}\.jsonl$/, isBoardEvent) };
 };
 
 /** @param {string[]} argv @param {NodeJS.ProcessEnv} env */

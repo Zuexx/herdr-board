@@ -9,7 +9,7 @@ agent first 的看板，做成 herdr-app 的 mod。支援 Windows 和 Mac 的 he
 - 開發時用的版本：herdr-app 0.1.21、hc 0.1.23（2026-12-12）。API 會變，以本機 `~/.config/herdr-app/` 的 `AGENTS.md`、`herdr.d.ts`、`gpui-kit.d.ts` 為準（app 每次啟動會重寫，跟安裝的版本一致）。
 - 指令清單：`herdr-app commands`、`hc schema`（OpenRPC）、`herdr-app --skill`、`hc --skill`。驗 mod：`herdr-app check <mod 資料夾>`；截圖：`herdr-app shot <檔案>`。
 - node 已安裝（v25）。
-- 檢查：`npm run check`（typecheck 兩份 tsconfig、`node:test`、型別快照比對）。`test/doc.integration.test.mjs` 用真的 `hc`，沒有就 skip（CI 會 skip）。
+- 檢查：`npm run check`（typecheck 兩份 tsconfig、`npm run lint`、`node:test`、型別快照比對）。lint 是 Home 同步過來的 scripts 那套（`lint/niwa/`、`eslint.config.ts`，在 Home 改再 `node lint/sync.ts`）：`.js`／`.mjs` 不准註解和 `any`，只有型別標籤的 JSDoc 可以；`.d.ts` 不查（typescript-eslint 不支援 TypeScript 7）。`test/doc.integration.test.mjs` 用真的 `hc`，沒有就 skip（CI 會 skip）。
 - 規格：`docs/specs/2026-12-12-board-design.md`；計畫：`docs/plans/2026-12-12-board.md`（含「實作時改的事」）。
 
 ## CLI 與工具
